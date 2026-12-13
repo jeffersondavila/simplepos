@@ -14,7 +14,8 @@ $fecha_fin = filter_input(INPUT_GET, 'fecha_fin', FILTER_VALIDATE_REGEXP, $opcio
 switch ($op) {
   case 'comprasfecha':
     requerirPermiso('consultac');
-    $rspta = $consulta->comprasfecha($fecha_inicio, $fecha_fin);
+    $idproveedor = filter_input(INPUT_GET, 'idproveedor', FILTER_VALIDATE_INT) ?: 0;
+    $rspta = $consulta->comprasfecha($fecha_inicio, $fecha_fin, $idproveedor);
     $data = array();
 
     while ($reg = $rspta->fetch_object()) {

@@ -2,40 +2,30 @@ var tabla;
 
 // Función que se ejecuta al inicio
 function init() {
-    // Inicializar la tabla
     listar();
-
-    // Agregar eventos para detectar cambios en las fechas
-    $("#fecha_inicio").change(function () {
-        listar();
-    });
-
-    $("#fecha_fin").change(function () {
-        listar();
-    });
+    $('#fecha_inicio, #fecha_fin, #idproveedor').on('change', listar);
 }
 
-// Función para listar las compras según el rango de fechas
+// Función para listar las compras según los filtros
 function listar() {
-    var fecha_inicio = $("#fecha_inicio").val();
-    var fecha_fin = $("#fecha_fin").val();
+    const inicio = $('#fecha_inicio').val();
+    const fin = $('#fecha_fin').val();
 
-    // Validar fechas
-    if (fecha_inicio && fecha_fin && new Date(fecha_inicio) > new Date(fecha_fin)) {
+    if (!inicio || !fin) return;
+    if (inicio > fin) {
         alert("La fecha de inicio no puede ser mayor a la fecha fin");
-        return false;
+        return;
     }
 
-    // Destruir tabla existente si ya existe
-    if ($.fn.DataTable.isDataTable('#tbllistado')) {
-        tabla.destroy();
+    if (tabla) {
+        tabla.ajax.reload();
+        return;
     }
 
     tabla = $('#tbllistado').dataTable({
         "responsive": true,
         "autoWidth": false,
-        "aProcessing": true,
-        "aServerSide": true,
+        "processing": true,
         dom: 'Bfrtip',
         buttons: [{
             extend: 'collection',
@@ -152,9 +142,10 @@ function listar() {
         ],
         "ajax": {
             url: '../ajax/consultas.php?op=comprasfecha',
-            data: {
-                fecha_inicio: fecha_inicio,
-                fecha_fin: fecha_fin
+            data: function (filtros) {
+                filtros.fecha_inicio = $('#fecha_inicio').val();
+                filtros.fecha_fin = $('#fecha_fin').val();
+                filtros.idproveedor = $('#idproveedor').val();
             },
             type: "get",
             dataType: "json",
@@ -162,7 +153,6 @@ function listar() {
                 console.log(e.responseText);
             }
         },
-        "bDestroy": true,
         "pageLength": 10,
         "lenghtMenu": [[5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"]],
         "language": {

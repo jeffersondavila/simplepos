@@ -3,6 +3,8 @@
 require 'header.php';
 
 if ($_SESSION['consultac'] == 1) {
+  require_once __DIR__ . '/../modelos/Persona.php';
+  $proveedores = (new Persona())->listarp(false);
 ?>
   <div class="content-wrapper">
     <!-- Main content -->
@@ -12,7 +14,7 @@ if ($_SESSION['consultac'] == 1) {
         <div class="col-md-12">
           <div class="box box-primary">
             <div class="box-header with-border">
-              <h1 class="box-title"><i class="fas fa-search-dollar"></i> Consulta de Compras por Fecha</h1>
+              <h1 class="box-title"><i class="fas fa-search-dollar"></i> Consulta de Compras por Fecha y Proveedor</h1>
               <div class="box-tools pull-right">
                 <button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
               </div>
@@ -21,16 +23,28 @@ if ($_SESSION['consultac'] == 1) {
             <!--centro-->
             <div class="box-body">
               <div class="row">
-                <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
+                <div class="col-sm-4 col-xs-12">
                   <div class="form-group">
-                    <label>Fecha Inicio:</label>
+                    <label for="fecha_inicio">Fecha de inicio</label>
                     <input type="date" class="form-control" name="fecha_inicio" id="fecha_inicio" value="<?= (new DateTimeImmutable('today -7 days'))->format('Y-m-d') ?>">
                   </div>
                 </div>
-                <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
+                <div class="col-sm-4 col-xs-12">
                   <div class="form-group">
-                    <label>Fecha Fin:</label>
+                    <label for="fecha_fin">Fecha de fin</label>
                     <input type="date" class="form-control" name="fecha_fin" id="fecha_fin" value="<?php echo date("Y-m-d"); ?>">
+                  </div>
+                </div>
+                <div class="col-sm-4 col-xs-12">
+                  <div class="form-group">
+                    <label for="idproveedor">Proveedor</label>
+                    <select name="idproveedor" id="idproveedor" class="form-control selectpicker" data-live-search="true">
+                      <option value="">Todos los proveedores</option>
+                      <?php while ($proveedor = $proveedores->fetch_object()): ?>
+                        <?php $nombre = trim($proveedor->nombre . ' ' . $proveedor->apellidopaterno . ' ' . $proveedor->apellidomaterno); ?>
+                        <option value="<?= (int) $proveedor->idpersona ?>"><?= htmlspecialchars($nombre) ?></option>
+                      <?php endwhile; ?>
+                    </select>
                   </div>
                 </div>
               </div>

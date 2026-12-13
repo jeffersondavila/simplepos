@@ -8,7 +8,7 @@ class Consultas
     public function __construct() {}
 
     //listar compras por fecha
-    public function comprasfecha($fecha_inicio, $fecha_fin)
+    public function comprasfecha($fecha_inicio, $fecha_fin, int $idproveedor = 0)
     {
         $sql = "SELECT DATE(c.fechacreacion) AS fecha, u.nombre AS usuario,
                 CONCAT_WS(' ', p.nombre, p.apellidopaterno, p.apellidomaterno) AS proveedor,
@@ -18,7 +18,13 @@ class Consultas
                 INNER JOIN usuarios u ON c.idusuario = u.idusuario 
                 LEFT JOIN sucursal s ON s.idsucursal = c.idsucursal
                 WHERE c.fechacreacion >= ? AND c.fechacreacion < DATE_ADD(?, INTERVAL 1 DAY)";
-        return ejecutarPreparada($sql, [$fecha_inicio, $fecha_fin]);
+        $params = [$fecha_inicio, $fecha_fin];
+        if ($idproveedor > 0) {
+            $sql .= ' AND c.idproveedor = ?';
+            $params[] = $idproveedor;
+        }
+
+        return ejecutarPreparada($sql, $params);
     }
 
     //listar ventas por fecha y cliente

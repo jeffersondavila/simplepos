@@ -9,7 +9,7 @@ function init() {
         $('#idcliente').selectpicker('refresh');
     });
 
-    $('#fecha_inicio, #fecha_fin').on('change', listar);
+    $('#fecha_inicio, #fecha_fin, #idcliente').on('change', listar);
 }
 
 // Función para listar las ventas según los filtros
