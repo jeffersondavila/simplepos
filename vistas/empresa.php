@@ -55,17 +55,17 @@ if (!isset($_SESSION['nombre'])) {
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
                       <label for="nit">NIT <span class="text-danger">(*)</span></label>
-                      <input class="form-control" type="text" name="nit" id="nit" maxlength="20" placeholder="Número de Identificación Tributaria" required>
+                      <input class="form-control" type="text" name="nit" id="nit" maxlength="50" placeholder="Ejemplo 1234567-K" required>
                     </div>
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
                       <label for="direccion">Dirección</label>
-                      <input class="form-control" type="text" name="direccion" id="direccion" maxlength="255" placeholder="Dirección">
+                      <input class="form-control" type="text" name="direccion" id="direccion" maxlength="200" placeholder="Calle o avenida, zona, municipio y departamento">
                     </div>
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
                       <label for="telefono">Teléfono</label>
-                      <input class="form-control" type="text" name="telefono" id="telefono" maxlength="15" placeholder="Teléfono">
+                      <input class="form-control" type="tel" name="telefono" id="telefono" maxlength="20" placeholder="+502 5555-1234">
                     </div>
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">

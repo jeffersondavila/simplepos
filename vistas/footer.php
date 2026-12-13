@@ -23,6 +23,7 @@
 <script>
   window.CSRF_TOKEN = "<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES); ?>";
   window.SIMPLEPOS_MONEDA = <?php echo json_encode(PRO_MONEDA, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
+  window.SIMPLEPOS_ZONA_HORARIA = <?php echo json_encode(PRO_TIMEZONE, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
   if (window.jQuery) {
     $.ajaxSetup({
       headers: { "X-CSRF-TOKEN": window.CSRF_TOKEN }

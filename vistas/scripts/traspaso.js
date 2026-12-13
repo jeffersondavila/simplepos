@@ -70,7 +70,7 @@ function listar() {
                     extend: 'excel',
                     title: 'Traspasos de Stock',
                     messageTop: 'Registros de traspasos de stock del Sistema',
-                    messageBottom: 'Documento generado el ' + new Date().toLocaleDateString('es-BO'),
+                    messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
                     exportOptions: {
                         columns: [1, 2, 3, 4]
                     }
@@ -86,7 +86,7 @@ function listar() {
                     extend: 'pdf',
                     text: 'PDF',
                     title: 'Traspasos de Stock',
-                    filename: 'traspasos_stock_' + new Date().toISOString().slice(0, 10),
+                    filename: 'traspasos_stock_' + operaciones.fechaArchivo(),
                     pageSize: 'LETTER',
                     exportOptions: {
                         columns: [1, 2, 3, 4]
@@ -127,7 +127,7 @@ function listar() {
 
                         // Agregar fecha de generación
                         doc.content.splice(2, 0, {
-                            text: 'Generado el: ' + new Date().toLocaleString('es-BO'),
+                            text: 'Generado el: ' + operaciones.fechaGeneracion(true),
                             style: {
                                 fontSize: 9,
                                 alignment: 'right',

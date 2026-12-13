@@ -1,16 +1,17 @@
--- SimplePOS - Datos de demo
+-- SimplePOS - Datos ficticios de Guatemala. Importes en quetzales (GTQ).
 -- Generado: 2026-05-18
 -- Importar DESPUES de simplepos.sql
 
 USE `simplepos`;
 
 SET FOREIGN_KEY_CHECKS = 0;
+SET time_zone = '-06:00';
 
 -- ========================================================
 -- EMPRESA
 -- ========================================================
 INSERT INTO `empresa` (`idempresa`, `nombre`, `nit`, `direccion`, `telefono`, `email`, `imagen`, `fechacreacion`, `estado`) VALUES
-(1, 'Distribuidora El Progreso', '0614-150390-101-5', '4a Calle Oriente #23, San Salvador', '2222-3344', 'contacto@elprogreso.com', '', NOW(), 1);
+(1, 'Distribuidora El Progreso', '9000000-K', '4a calle 2-23, zona 1, Ciudad de Guatemala', '+502 2222-3344', 'contacto@elprogreso.example', '', NOW(), 1);
 
 -- ========================================================
 -- SUCURSALES
@@ -18,18 +19,18 @@ INSERT INTO `empresa` (`idempresa`, `nombre`, `nit`, `direccion`, `telefono`, `e
 INSERT INTO `sucursal` (`idsucursal`, `nombre`, `idempresa`, `fechacreacion`, `estado`) VALUES
 (1, 'Sucursal Central',    1, NOW(), 1),
 (2, 'Sucursal Norte',      1, NOW(), 1),
-(3, 'Sucursal Santa Ana',  1, NOW(), 1);
+(3, 'Sucursal Quetzaltenango', 1, NOW(), 1);
 
 -- ========================================================
 -- USUARIOS
--- All passwords are: admin (SHA256)
+-- Contraseña de demostración: admin (SHA256)
 -- ========================================================
 INSERT INTO `usuarios` (`idusuario`, `nombre`, `apellidopaterno`, `apellidomaterno`, `tipodocumento`, `numdocumento`, `direccion`, `telefono`, `correo`, `cargo`, `clave`, `imagen`, `estado`) VALUES
-(1, 'Carlos',   'Mendoza',   'Rivera',    'DUI', '01234567-8', 'Colonia Escalon, San Salvador',    '7890-1234', 'cmendoza@elprogreso.com',    'Administrador',  '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1),
-(2, 'Maria',    'Hernandez', 'Lopez',     'DUI', '02345678-9', 'Colonia Miramonte, San Salvador',  '7891-2345', 'mhernandez@elprogreso.com',  'Vendedor',       '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1),
-(3, 'Jose',     'Garcia',    'Morales',   'DUI', '03456789-0', 'Reparto Las Brisas, Soyapango',    '7892-3456', 'jgarcia@elprogreso.com',     'Vendedor',       '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1),
-(4, 'Ana',      'Martinez',  'Perez',     'DUI', '04567890-1', 'Colonia Roma, San Salvador',       '7893-4567', 'amartinez@elprogreso.com',   'Bodeguero',      '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1),
-(5, 'Luis',     'Ramirez',   'Castro',    'DUI', '05678901-2', 'Mejicanos, San Salvador',          '7894-5678', 'lramirez@elprogreso.com',    'Vendedor',       '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1);
+(1, 'Carlos', 'Mendoza', 'Rivera',    'DPI', '9000000010000', 'Colonia La Florida, zona 19, Guatemala', '+502 5555-1001', 'cmendoza@elprogreso.example',   'Administrador', '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1),
+(2, 'Maria',  'Hernandez', 'Lopez',   'DPI', '9000000020000', 'Zona 1, Mixco, Guatemala',               '+502 5555-1002', 'mhernandez@elprogreso.example', 'Vendedor',      '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1),
+(3, 'Jose',   'Garcia', 'Morales',   'DPI', '9000000030000', 'Zona 1, Villa Nueva, Guatemala',         '+502 5555-1003', 'jgarcia@elprogreso.example',    'Vendedor',      '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1),
+(4, 'Ana',    'Martinez', 'Perez',   'DPI', '9000000040000', 'Zona 3, Quetzaltenango',                 '+502 5555-1004', 'amartinez@elprogreso.example',  'Bodeguero',     '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1),
+(5, 'Luis',   'Ramirez', 'Castro',   'DPI', '9000000050000', 'Zona 1, Chinautla, Guatemala',           '+502 5555-1005', 'lramirez@elprogreso.example',   'Vendedor',      '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '', 1);
 
 -- Permisos: admin tiene todos
 INSERT INTO `rol` (`idpermiso`, `idusuario`) VALUES
@@ -60,24 +61,24 @@ INSERT INTO `categoria` (`idcategoria`, `nombre`, `fechacreacion`, `estado`) VAL
 -- PROVEEDORES
 -- ========================================================
 INSERT INTO `persona` (`idpersona`, `tipopersona`, `nombre`, `apellidopaterno`, `apellidomaterno`, `tipodocumento`, `numdocumento`, `direccion`, `telefono`, `email`, `fechacreacion`, `estado`) VALUES
-(1,  'Proveedor', 'Lacteos',     'El Buen Pastor',   NULL, 'NIT', '0614-010101-001-1', 'Zona Industrial, San Salvador',    '2233-4455', 'ventas@buenpastor.com',    '2025-01-05', 1),
-(2,  'Proveedor', 'Distribuidora','Centroamerica',   NULL, 'NIT', '0614-020202-002-2', 'Bulevar del Ejercito, Soyapango',  '2244-5566', 'pedidos@districa.com',     '2025-01-10', 1),
-(3,  'Proveedor', 'Alimentos',   'San Jorge',        NULL, 'NIT', '0614-030303-003-3', '3a Av. Sur #45, Santa Ana',        '2255-6677', 'info@alsanjorge.com',      '2025-01-15', 1),
-(4,  'Proveedor', 'Limpieza',    'Total Clean',      NULL, 'NIT', '0614-040404-004-4', 'Col. Jardines de Guadalupe, SS',   '2266-7788', 'ventas@totalclean.com',    '2025-02-01', 1),
-(5,  'Proveedor', 'Bebidas',     'Refrescos del Sur',NULL, 'NIT', '0614-050505-005-5', 'Carretera Panamericana Km 34',     '2277-8899', 'pedidos@refrescossur.com', '2025-02-10', 1),
--- CLIENTE PUBLICO GENERAL (id=6)
-(6,  'Cliente',   'Publico',     'General',          NULL, 'DUI', '00000000-0',        NULL,                               NULL,        NULL,                       '2025-01-01', 1),
+(1, 'Proveedor', 'Lacteos',      'El Buen Pastor',    NULL, 'NIT', '9000001-1', 'Zona 12, Ciudad de Guatemala',           '+502 2233-4455', 'ventas@buenpastor.example',    '2025-01-05', 1),
+(2, 'Proveedor', 'Distribuidora','Centroamerica',     NULL, 'NIT', '9000002-2', 'Calzada Roosevelt, Mixco, Guatemala',   '+502 2244-5566', 'pedidos@districa.example',     '2025-01-10', 1),
+(3, 'Proveedor', 'Alimentos',    'San Jorge',         NULL, 'NIT', '9000003-3', '3a avenida 4-15, zona 1, Quetzaltenango', '+502 7761-6677', 'info@alsanjorge.example',      '2025-01-15', 1),
+(4, 'Proveedor', 'Limpieza',     'Total Clean',       NULL, 'NIT', '9000004-4', 'Zona 2, Villa Nueva, Guatemala',        '+502 2266-7788', 'ventas@totalclean.example',    '2025-02-01', 1),
+(5, 'Proveedor', 'Bebidas',      'Refrescos del Sur', NULL, 'NIT', '9000005-5', 'Km 34, Carretera al Pacífico, Amatitlán', '+502 2277-8899', 'pedidos@refrescossur.example', '2025-02-10', 1),
+-- CONSUMIDOR FINAL (id=6)
+(6, 'Cliente', 'Consumidor', 'Final', NULL, 'CF', 'CF', NULL, NULL, NULL, '2025-01-01', 1),
 -- CLIENTES
-(7,  'Cliente',   'Roberto',     'Flores',     'Aguilar',  'DUI', '06789012-3', 'Apopa, San Salvador',              '7895-6789', 'rflores@gmail.com',        '2025-01-20', 1),
-(8,  'Cliente',   'Sandra',      'Lopez',      'Vega',     'DUI', '07890123-4', 'Ciudad Merliot, La Libertad',      '7896-7890', 'slopez@hotmail.com',       '2025-01-22', 1),
-(9,  'Cliente',   'Miguel',      'Torres',     'Rivas',    'DUI', '08901234-5', 'Colonia Universitaria, SS',        '7897-8901', 'mtorres@yahoo.com',        '2025-02-03', 1),
-(10, 'Cliente',   'Patricia',    'Gomez',      'Diaz',     'DUI', '09012345-6', 'San Marcos, San Salvador',         '7898-9012', 'pgomez@gmail.com',         '2025-02-14', 1),
-(11, 'Cliente',   'Eduardo',     'Vasquez',    'Cruz',     'DUI', '00123456-7', 'Sonsonate Centro',                 '7899-0123', 'evasquez@gmail.com',       '2025-02-28', 1),
-(12, 'Cliente',   'Diana',       'Reyes',      'Portillo', 'DUI', '01234560-8', 'Nueva San Salvador, La Libertad',  '7800-1234', 'dreyes@outlook.com',       '2025-03-05', 1),
-(13, 'Cliente',   'Fernando',    'Castillo',   'Mejia',    'DUI', '02345670-9', 'Antiguo Cuscatlan',                '7801-2345', 'fcastillo@gmail.com',      '2025-03-12', 1),
-(14, 'Cliente',   'Lucia',       'Orellana',   'Santos',   'DUI', '03456780-1', 'Colonia San Benito, SS',           '7802-3456', 'lorellana@gmail.com',      '2025-03-20', 1),
-(15, 'Cliente',   'Hector',      'Molina',     'Guardado', 'DUI', '04567891-2', 'Zacatecoluca, La Paz',             '7803-4567', 'hmolina@yahoo.com',        '2025-04-01', 1),
-(16, 'Cliente',   'Claudia',     'Fuentes',    'Barrera',  'DUI', '05678902-3', 'Usulutan Centro',                  '7804-5678', 'cfuentes@gmail.com',       '2025-04-10', 1);
+(7,  'Cliente', 'Roberto',  'Flores',   'Aguilar',  'DPI', '9000000060000', 'Zona 2, San Miguel Petapa, Guatemala', '+502 5555-1006', 'rflores@clientes.example',   '2025-01-20', 1),
+(8,  'Cliente', 'Sandra',   'Lopez',    'Vega',     'DPI', '9000000070000', 'Zona 1, Amatitlán, Guatemala',         '+502 5555-1007', 'slopez@clientes.example',    '2025-01-22', 1),
+(9,  'Cliente', 'Miguel',   'Torres',   'Rivas',    'DPI', '9000000080000', 'Zona 12, Ciudad de Guatemala',         '+502 5555-1008', 'mtorres@clientes.example',   '2025-02-03', 1),
+(10, 'Cliente', 'Patricia', 'Gomez',    'Diaz',     'DPI', '9000000090000', 'Zona 1, San Marcos',                   '+502 5555-1009', 'pgomez@clientes.example',    '2025-02-14', 1),
+(11, 'Cliente', 'Eduardo',  'Vasquez',  'Cruz',     'DPI', '9000000100000', 'Zona 1, Escuintla',                    '+502 5555-1010', 'evasquez@clientes.example',  '2025-02-28', 1),
+(12, 'Cliente', 'Diana',    'Reyes',    'Portillo', 'DPI', '9000000110000', 'Zona 1, Antigua Guatemala, Sacatepéquez', '+502 5555-1011', 'dreyes@clientes.example', '2025-03-05', 1),
+(13, 'Cliente', 'Fernando', 'Castillo', 'Mejia',    'DPI', '9000000120000', 'Zona 2, Chimaltenango',                '+502 5555-1012', 'fcastillo@clientes.example', '2025-03-12', 1),
+(14, 'Cliente', 'Lucia',    'Orellana', 'Santos',   'DPI', '9000000130000', 'Zona 10, Ciudad de Guatemala',         '+502 5555-1013', 'lorellana@clientes.example', '2025-03-20', 1),
+(15, 'Cliente', 'Hector',   'Molina',   'Guardado', 'DPI', '9000000140000', 'Zona 1, Cobán, Alta Verapaz',          '+502 5555-1014', 'hmolina@clientes.example',   '2025-04-01', 1),
+(16, 'Cliente', 'Claudia',  'Fuentes',  'Barrera',  'DPI', '9000000150000', 'Zona 1, Mazatenango, Suchitepéquez',   '+502 5555-1015', 'cfuentes@clientes.example',  '2025-04-10', 1);
 
 -- ========================================================
 -- PRODUCTOS
@@ -506,7 +507,7 @@ INSERT INTO `pagos_venta` (`idventa`, `idmetodo`, `monto`, `efectivo_recibido`, 
 -- ========================================================
 INSERT INTO `traspaso` (`idtraspaso`, `idusuario`, `motivo`, `observaciones`, `fecha_solicitud`, `fecha_completado`, `estado`) VALUES
 (1, 4, 'Reabastecimiento Sucursal Norte',    'Traslado de productos de alta rotacion', DATE_SUB(NOW(), INTERVAL 60 DAY), DATE_SUB(NOW(), INTERVAL 59 DAY), 'Completado'),
-(2, 4, 'Reabastecimiento Santa Ana',         'Productos solicitados por sucursal',     DATE_SUB(NOW(), INTERVAL 40 DAY), DATE_SUB(NOW(), INTERVAL 39 DAY), 'Completado'),
+(2, 4, 'Reabastecimiento Quetzaltenango',     'Productos solicitados por sucursal',     DATE_SUB(NOW(), INTERVAL 40 DAY), DATE_SUB(NOW(), INTERVAL 39 DAY), 'Completado'),
 (3, 4, 'Equilibrio de inventario',           'Ajuste mensual de stock entre sucursales',DATE_SUB(NOW(), INTERVAL 20 DAY), DATE_SUB(NOW(), INTERVAL 19 DAY), 'Completado'),
 (4, 4, 'Traslado bebidas Sucursal Norte',    'Refuerzo para temporada alta',           DATE_SUB(NOW(), INTERVAL  5 DAY), NULL,                            'Pendiente');
 

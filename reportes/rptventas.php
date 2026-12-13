@@ -98,7 +98,14 @@ $pdf->importe('TOTAL REGISTRADO', $venta['totalventa']);
 $pdf->SetFont('Arial', '', 8);
 
 $letras = new EnLetras();
-$pdf->texto($letras->ValorEnLetras($venta['totalventa'], PRO_MONEDA, PRO_MONEDA, 'centésimo', 'centésimos'), 'C');
+$esQuetzal = in_array(PRO_MONEDA, ['Q', 'GTQ'], true);
+$pdf->texto($letras->ValorEnLetras(
+    $venta['totalventa'],
+    $esQuetzal ? 'quetzal' : PRO_MONEDA,
+    $esQuetzal ? 'quetzales' : PRO_MONEDA,
+    'centavo',
+    'centavos'
+), 'C');
 $pdf->separar();
 
 if (!$comprobante['pagos']) {

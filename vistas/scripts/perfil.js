@@ -54,9 +54,7 @@ function obtenerPerfil() {
         $("#nombre").val(data.nombre);
         $("#apellidopaterno").val(data.apellidopaterno);
         $("#apellidomaterno").val(data.apellidomaterno);
-        $("#tipodocumento").val(data.tipodocumento);
-        $("#tipodocumento").selectpicker('refresh');
-        $("#numdocumento").val(data.numdocumento);
+        operaciones.cargarDocumento(data.tipodocumento, data.numdocumento);
         $("#direccion").val(data.direccion);
         $("#telefono").val(data.telefono);
         $("#correo").val(data.correo);
@@ -79,13 +77,14 @@ function guardaryeditar(e) {
 
         success: function (datos) {
             bootbox.alert(datos);
-            $("#btnGuardar").prop("disabled", false);
             obtenerPerfil();
             // Recargar la página para actualizar la imagen en el header
             setTimeout(function () {
                 location.reload();
             }, 1500);
-        }
+        },
+        error: peticion => operaciones.avisarError(peticion),
+        complete: () => $("#btnGuardar").prop("disabled", false)
     });
 }
 

@@ -63,7 +63,7 @@ function listar() {
                     extend: 'excel',
                     title: 'Ventas por Cliente',
                     messageTop: 'Registros de ventas por cliente',
-                    messageBottom: 'Documento generado el ' + new Date().toLocaleDateString('es-BO'),
+                    messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
                     exportOptions: {
                         columns: ':visible'
                     }
@@ -79,7 +79,7 @@ function listar() {
                     extend: 'pdf',
                     text: 'PDF',
                     title: 'Ventas por Cliente',
-                    filename: 'ventas_cliente_' + new Date().toISOString().slice(0, 10),
+                    filename: 'ventas_cliente_' + operaciones.fechaArchivo(),
                     pageSize: 'LETTER',
                     exportOptions: {
                         columns: ':visible'
@@ -120,7 +120,7 @@ function listar() {
 
                         // Agregar fecha de generación
                         doc.content.splice(2, 0, {
-                            text: 'Generado el: ' + new Date().toLocaleString('es-BO'),
+                            text: 'Generado el: ' + operaciones.fechaGeneracion(true),
                             style: {
                                 fontSize: 9,
                                 alignment: 'right',

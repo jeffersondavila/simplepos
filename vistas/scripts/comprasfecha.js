@@ -2,14 +2,6 @@ var tabla;
 
 // Función que se ejecuta al inicio
 function init() {
-    // Configurar fechas por defecto (últimos 7 días)
-    var fechaFin = new Date();
-    var fechaInicio = new Date();
-    fechaInicio.setDate(fechaInicio.getDate() - 7);
-
-    $("#fecha_inicio").val(fechaInicio.toISOString().split('T')[0]);
-    $("#fecha_fin").val(fechaFin.toISOString().split('T')[0]);
-
     // Inicializar la tabla
     listar();
 
@@ -62,7 +54,7 @@ function listar() {
                     extend: 'excel',
                     title: 'Compras del Sistema',
                     messageTop: 'Registros de compras del Sistema',
-                    messageBottom: 'Documento generado el ' + new Date().toLocaleDateString('es-BO'),
+                    messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
                     exportOptions: {
                         columns: ':visible'
                     }
@@ -78,7 +70,7 @@ function listar() {
                     extend: 'pdf',
                     text: 'PDF',
                     title: 'Compras del Sistema',
-                    filename: 'compras_sistema_' + new Date().toISOString().slice(0, 10),
+                    filename: 'compras_sistema_' + operaciones.fechaArchivo(),
                     pageSize: 'LETTER',
                     exportOptions: {
                         columns: ':visible'
@@ -119,7 +111,7 @@ function listar() {
 
                         // Agregar fecha de generación
                         doc.content.splice(2, 0, {
-                            text: 'Generado el: ' + new Date().toLocaleString('es-BO'),
+                            text: 'Generado el: ' + operaciones.fechaGeneracion(true),
                             style: {
                                 fontSize: 9,
                                 alignment: 'right',

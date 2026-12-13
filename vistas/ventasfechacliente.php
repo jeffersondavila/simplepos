@@ -53,7 +53,7 @@ if (!isset($_SESSION['nombre'])) {
                                             <th>Fecha</th>
                                             <th>Usuario</th>
                                             <th>Cliente</th>
-                                            <th>Total</th>
+                                            <th>Total (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                                             <th>Estado</th>
                                             <th>Método de Pago</th>
                                             <th>Opciones</th>
@@ -65,7 +65,7 @@ if (!isset($_SESSION['nombre'])) {
                                             <th>Fecha</th>
                                             <th>Usuario</th>
                                             <th>Cliente</th>
-                                            <th>Total</th>
+                                            <th>Total (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                                             <th>Estado</th>
                                             <th>Método de Pago</th>
                                             <th>Opciones</th>

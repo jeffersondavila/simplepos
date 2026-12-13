@@ -113,17 +113,21 @@ DB_HOST=localhost
 DB_NAME=simplepos
 DB_USERNAME=root
 DB_PASSWORD=
-PRO_TIMEZONE=UTC
-PRO_MONEDA=Bs.
+PRO_TIMEZONE=America/Guatemala
+PRO_MONEDA=Q
 ```
+
+La configuración inicial usa quetzales (GTQ), español de Guatemala y la hora de `America/Guatemala`. Los formularios admiten DPI (CUI), NIT y pasaporte. En clientes también está disponible Consumidor final (`CF`). Las fichas existentes conservan el documento registrado al editar otros datos.
 
 **4. Crear el primer usuario o cargar la demostración**
 
 Para una instalación nueva con datos propios, ejecute el siguiente comando desde la raíz. Escriba la contraseña cuando el comando la solicite.
 
 ```bash
-php scripts/crear-admin.php MI-DOCUMENTO
+php scripts/crear-admin.php MI_CUI_DE_13_DIGITOS
 ```
+
+Si el administrador usa un NIT o un pasaporte, indique `NIT` o `PASAPORTE` como segundo argumento.
 
 Para una instalación de demostración, importe el seeder en la base recién creada antes de crear usuarios o datos propios.
 
@@ -131,7 +135,7 @@ Para una instalación de demostración, importe el seeder en la base recién cre
 mysql -u root -p simplepos < simplepos_seeder.sql
 ```
 
-La cuenta de administrador de la demostración usa el documento `01234567-8` y la contraseña `admin`.
+La cuenta de administrador de la demostración usa el CUI ficticio `9000000010000` y la contraseña `admin`.
 
 **5. Iniciar el servidor**
 

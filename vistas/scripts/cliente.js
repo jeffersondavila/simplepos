@@ -15,9 +15,7 @@ function limpiar() {
    $("#nombre").val("");
    $("#apellidopaterno").val("");
    $("#apellidomaterno").val("");
-   $("#tipodocumento").val("");
-   $("#tipodocumento").selectpicker('refresh');
-   $("#numdocumento").val("");
+   operaciones.cargarDocumento();
    $("#direccion").val("");
    $("#telefono").val("");
    $("#email").val("");
@@ -70,7 +68,7 @@ function listar() {
                extend: 'excel',
                title: 'Clientes del Sistema',
                messageTop: 'Registros de clientes del Sistema',
-               messageBottom: 'Documento generado el ' + new Date().toLocaleDateString('es-BO'),
+               messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
                exportOptions: {
                   columns: ':visible'
                }
@@ -86,7 +84,7 @@ function listar() {
                extend: 'pdf',
                text: 'PDF',
                title: 'Clientes del Sistema',
-               filename: 'clientes_sistema_' + new Date().toISOString().slice(0, 10),
+               filename: 'clientes_sistema_' + operaciones.fechaArchivo(),
                pageSize: 'LETTER',
                exportOptions: {
                   columns: ':visible'
@@ -127,7 +125,7 @@ function listar() {
 
                   // Agregar fecha de generación
                   doc.content.splice(2, 0, {
-                     text: 'Generado el: ' + new Date().toLocaleString('es-BO'),
+                     text: 'Generado el: ' + operaciones.fechaGeneracion(true),
                      style: {
                         fontSize: 9,
                         alignment: 'right',
@@ -225,6 +223,7 @@ function guardaryeditar(e) {
             tabla.ajax.reload();
          }
       },
+      error: peticion => operaciones.avisarError(peticion),
       complete: function() {
          $("#btnGuardar").prop("disabled", false);
       }
@@ -241,9 +240,7 @@ function mostrar(idpersona) {
          $("#nombre").val(data.nombre);
          $("#apellidopaterno").val(data.apellidopaterno);
          $("#apellidomaterno").val(data.apellidomaterno);
-         $("#tipodocumento").val(data.tipodocumento);
-         $("#tipodocumento").selectpicker('refresh');
-         $("#numdocumento").val(data.numdocumento);
+         operaciones.cargarDocumento(data.tipodocumento, data.numdocumento);
          $("#direccion").val(data.direccion);
          $("#telefono").val(data.telefono);
          $("#email").val(data.email);

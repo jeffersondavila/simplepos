@@ -92,7 +92,7 @@ function mostrarCamposPago() {
         const id = 'monto_' + codigo.toLowerCase();
         const campo = $('<div>').addClass('form-group col-sm-4');
         const etiqueta = codigo === 'EFECTIVO' ? 'Efectivo recibido' : nombresMetodo[codigo];
-        $('<label>').attr('for', id).text(etiqueta).appendTo(campo);
+        $('<label>').attr('for', id).text(`${etiqueta} (${window.SIMPLEPOS_MONEDA})`).appendTo(campo);
         $('<input>').addClass('form-control').attr({ id, type: 'number', min: '0.01', step: '0.01', max: '99999999.99' })
             .prop({ required: true, readOnly: metodos.length === 1 && codigo !== 'EFECTIVO' })
             .appendTo(campo);
@@ -194,7 +194,7 @@ function listar() {
                     extend: 'excel',
                     title: 'Ventas del Sistema',
                     messageTop: 'Registros de ventas del Sistema',
-                    messageBottom: 'Documento generado el ' + new Date().toLocaleDateString('es-BO'),
+                    messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
                     exportOptions: {
                         columns: ':visible'
                     }
@@ -210,7 +210,7 @@ function listar() {
                     extend: 'pdf',
                     text: 'PDF',
                     title: 'Ventas del Sistema',
-                    filename: 'ventas_sistema_' + new Date().toISOString().slice(0, 10),
+                    filename: 'ventas_sistema_' + operaciones.fechaArchivo(),
                     pageSize: 'LETTER',
                     exportOptions: {
                         columns: ':visible'
@@ -251,7 +251,7 @@ function listar() {
 
                         // Agregar fecha de generación
                         doc.content.splice(2, 0, {
-                            text: 'Generado el: ' + new Date().toLocaleString('es-BO'),
+                            text: 'Generado el: ' + operaciones.fechaGeneracion(true),
                             style: {
                                 fontSize: 9,
                                 alignment: 'right',
@@ -439,10 +439,11 @@ function mostrar(idventa) {
         $('#detalles').html(detalleRespuesta[0]);
         $('#btnGuardar, #btnAgregarArt').hide();
         const pagos = $('#campos-pago').empty();
+        const moneda = window.SIMPLEPOS_MONEDA;
         venta.pagos.forEach(function (pago) {
             const efectivo = pago.efectivo_recibido === null ? '' :
-                ' · Recibido ' + pago.efectivo_recibido + ' · Cambio ' + pago.efectivo_cambio;
-            $('<p>').text(pago.metodo_nombre + ' · ' + window.SIMPLEPOS_MONEDA + ' ' + pago.monto + efectivo +
+                ` · Recibido ${moneda} ${pago.efectivo_recibido} · Cambio ${moneda} ${pago.efectivo_cambio ?? '0.00'}`;
+            $('<p>').text(pago.metodo_nombre + ' · ' + moneda + ' ' + pago.monto + efectivo +
                 (pago.estado === 'ANULADO' ? ' · Anulado' : '')).appendTo(pagos);
         });
         $('#resumen-pago').empty();

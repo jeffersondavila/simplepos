@@ -12,8 +12,6 @@ $idusuario = $_SESSION['idusuario'];
 $nombre = isset($_POST["nombre"]) ? limpiarCadena($_POST["nombre"]) : "";
 $apellidopaterno = isset($_POST["apellidopaterno"]) ? limpiarCadena($_POST["apellidopaterno"]) : "";
 $apellidomaterno = isset($_POST["apellidomaterno"]) ? limpiarCadena($_POST["apellidomaterno"]) : "";
-$tipodocumento = isset($_POST["tipodocumento"]) ? limpiarCadena($_POST["tipodocumento"]) : "";
-$numdocumento = isset($_POST["numdocumento"]) ? limpiarCadena($_POST["numdocumento"]) : "";
 $direccion = isset($_POST["direccion"]) ? limpiarCadena($_POST["direccion"]) : "";
 $telefono = isset($_POST["telefono"]) ? limpiarCadena($_POST["telefono"]) : "";
 $correo = isset($_POST["correo"]) ? limpiarCadena($_POST["correo"]) : "";
@@ -29,6 +27,21 @@ switch ($_GET["op"]) {
 
     case 'actualizar':
         verificarCsrf();
+        require_once "../config/documento.php";
+        require_once "../modelos/Usuario.php";
+        $tipodocumento = trim((string) filter_input(INPUT_POST, 'tipodocumento'));
+        $numdocumento = trim((string) filter_input(INPUT_POST, 'numdocumento'));
+        $actual = $perfil->obtenerPerfil($idusuario);
+        try {
+            $numdocumento = prepararDocumento($tipodocumento, $numdocumento, $actual);
+            if ($numdocumento !== ($actual['numdocumento'] ?? null) && Usuario::documentoEnUso($numdocumento, (int) $idusuario)) {
+                throw new DomainException('El número de documento ya está registrado para otro usuario.');
+            }
+        } catch (DomainException $error) {
+            http_response_code(422);
+            echo $error->getMessage();
+            break;
+        }
         if (!file_exists($_FILES['imagen']['tmp_name']) || !is_uploaded_file($_FILES['imagen']['tmp_name'])) {
             $imagen = limpiarCadena($_POST["imagenactual"]);
         } else {
@@ -45,8 +58,8 @@ switch ($_GET["op"]) {
             $nombre,
             $apellidopaterno,
             $apellidomaterno,
-            $tipodocumento,
-            $numdocumento,
+            limpiarCadena($tipodocumento),
+            limpiarCadena($numdocumento),
             $direccion,
             $telefono,
             $correo,

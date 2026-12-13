@@ -30,7 +30,7 @@ function listar() {
 					extend: 'excel',
 					title: 'Permisos del Sistema',
 					messageTop: 'Listado de permisos del Sistema',
-					messageBottom: 'Documento generado el ' + new Date().toLocaleDateString('es-BO'),
+					messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
 					exportOptions: {
 						columns: ':visible'
 					}
@@ -46,7 +46,7 @@ function listar() {
 					extend: 'pdf',
 					text: 'PDF',
 					title: 'Permisos del Sistema',
-					filename: 'permisos_sistema_' + new Date().toISOString().slice(0, 10),
+					filename: 'permisos_sistema_' + operaciones.fechaArchivo(),
 					pageSize: 'LETTER',
 					exportOptions: {
 						columns: ':visible'
@@ -87,7 +87,7 @@ function listar() {
 
 						// Agregar fecha de generación
 						doc.content.splice(2, 0, {
-							text: 'Generado el: ' + new Date().toLocaleString('es-BO'),
+							text: 'Generado el: ' + operaciones.fechaGeneracion(true),
 							style: {
 								fontSize: 9,
 								alignment: 'right',

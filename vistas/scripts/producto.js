@@ -84,7 +84,7 @@ function listar() {
                     extend: 'excel',
                     title: 'Productos del Sistema',
                     messageTop: 'Registros de productos del Sistema',
-                    messageBottom: 'Documento generado el ' + new Date().toLocaleDateString('es-BO'),
+                    messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
                     exportOptions: {
                         columns: ':visible'
                     }
@@ -100,7 +100,7 @@ function listar() {
                     extend: 'pdf',
                     text: 'PDF',
                     title: 'Productos del Sistema',
-                    filename: 'productos_sistema_' + new Date().toISOString().slice(0, 10),
+                    filename: 'productos_sistema_' + operaciones.fechaArchivo(),
                     pageSize: 'LETTER',
                     exportOptions: {
                         columns: ':visible'
@@ -141,7 +141,7 @@ function listar() {
 
                         // Agregar fecha de generación
                         doc.content.splice(2, 0, {
-                            text: 'Generado el: ' + new Date().toLocaleString('es-BO'),
+                            text: 'Generado el: ' + operaciones.fechaGeneracion(true),
                             style: {
                                 fontSize: 9,
                                 alignment: 'right',

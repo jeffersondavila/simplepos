@@ -1,13 +1,15 @@
 <?php
 require_once __DIR__ . '/global.php';
 
-// Configurable timezone (default UTC) — set PRO_TIMEZONE in global.php
-date_default_timezone_set(defined('PRO_TIMEZONE') ? PRO_TIMEZONE : 'UTC');
-
 try {
 	$conexion = new mysqli(DB_HOST, DB_USERNAME, DB_PASSWORD, DB_NAME);
 	if ($conexion->connect_errno || !$conexion->set_charset(DB_ENCODE)) {
 		throw new RuntimeException($conexion->connect_error ?? $conexion->error);
+	}
+	// El desplazamiento permite usar la hora local aunque MariaDB no tenga zonas horarias instaladas.
+	$desplazamiento = (new DateTimeImmutable())->format('P');
+	if (!$conexion->query("SET time_zone = '$desplazamiento'")) {
+		throw new RuntimeException($conexion->error);
 	}
 } catch (Throwable $error) {
 	error_log('SimplePOS: fallo de conexión a BD: ' . $error->getMessage());

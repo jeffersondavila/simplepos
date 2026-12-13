@@ -55,26 +55,14 @@ if (!isset($_SESSION['nombre'])) {
                                                     <label for="apellidomaterno">Apellido Materno</label>
                                                     <input class="form-control" type="text" name="apellidomaterno" id="apellidomaterno" maxlength="100" placeholder="Apellido Materno">
                                                 </div>
-                                                <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                                    <label for="tipodocumento">Tipo Documento <span class="text-danger">(*)</span></label>
-                                                    <select name="tipodocumento" id="tipodocumento" class="form-control selectpicker" required>
-                                                        <option value="DNI">DNI</option>
-                                                        <option value="RUC">RUC</option>
-                                                        <option value="CEDULA">Cédula</option>
-                                                        <option value="PASAPORTE">Pasaporte</option>
-                                                    </select>
-                                                </div>
-                                                <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                                    <label for="numdocumento">Número de Documento <span class="text-danger">(*)</span></label>
-                                                    <input type="text" class="form-control" name="numdocumento" id="numdocumento" placeholder="Número de documento" maxlength="20" required>
-                                                </div>
+                                                <?php require __DIR__ . '/partials/documento.php'; ?>
                                                 <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                                     <label for="direccion">Dirección</label>
-                                                    <input class="form-control" type="text" name="direccion" id="direccion" maxlength="70" placeholder="Dirección">
+                                                    <input class="form-control" type="text" name="direccion" id="direccion" maxlength="200" placeholder="Calle o avenida, zona, municipio y departamento">
                                                 </div>
                                                 <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                                     <label for="telefono">Teléfono</label>
-                                                    <input class="form-control" type="text" name="telefono" id="telefono" maxlength="20" placeholder="Teléfono">
+                                                    <input class="form-control" type="tel" name="telefono" id="telefono" maxlength="20" placeholder="+502 5555-1234">
                                                 </div>
                                                 <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                                     <label for="correo">Email</label>

@@ -24,7 +24,7 @@ if ($_SESSION['consultac'] == 1) {
                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
                   <div class="form-group">
                     <label>Fecha Inicio:</label>
-                    <input type="date" class="form-control" name="fecha_inicio" id="fecha_inicio" value="<?php echo date("Y-m-d"); ?>">
+                    <input type="date" class="form-control" name="fecha_inicio" id="fecha_inicio" value="<?= (new DateTimeImmutable('today -7 days'))->format('Y-m-d') ?>">
                   </div>
                 </div>
                 <div class="col-lg-6 col-md-6 col-sm-6 col-xs-12">
@@ -42,7 +42,7 @@ if ($_SESSION['consultac'] == 1) {
                         <th>Fecha</th>
                         <th>Usuario</th>
                         <th>Proveedor</th>
-                        <th>Total</th>
+                        <th>Total (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                         <th>Estado</th>
                         <th>Sucursal</th>
                       </thead>

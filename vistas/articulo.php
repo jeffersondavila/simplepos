@@ -66,12 +66,12 @@ if (!isset($_SESSION['nombre'])) {
                                             <input type="hidden" name="stock_actual" id="stock_actual">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                            <label for="preciocompra">Precio Compra <span class="text-danger">(*)</span></label>
+                                            <label for="preciocompra">Precio de compra (<?= htmlspecialchars(PRO_MONEDA) ?>) <span class="text-danger">(*)</span></label>
                                             <input class="form-control" type="number" min="0" max="99999999.99" step="0.01" name="preciocompra" id="preciocompra" required>
                                             <input type="hidden" name="preciocompra_actual" id="preciocompra_actual">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                            <label for="precioventa">Precio Venta <span class="text-danger">(*)</span></label>
+                                            <label for="precioventa">Precio de venta (<?= htmlspecialchars(PRO_MONEDA) ?>) <span class="text-danger">(*)</span></label>
                                             <input class="form-control" type="number" min="0" max="99999999.99" step="0.01" name="precioventa" id="precioventa" required>
                                             <input type="hidden" name="precioventa_actual" id="precioventa_actual">
                                         </div>

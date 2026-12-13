@@ -16,6 +16,50 @@ const operaciones = {
         return window.SIMPLEPOS_MONEDA + ' ' + this.decimal(centavos);
     },
 
+    formateadorFecha(conHora = false) {
+        const opciones = { timeZone: window.SIMPLEPOS_ZONA_HORARIA, year: 'numeric', month: '2-digit', day: '2-digit' };
+        if (conHora) {
+            Object.assign(opciones, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+        }
+        return new Intl.DateTimeFormat('es-GT', opciones);
+    },
+
+    fechaGeneracion(conHora = false) {
+        return this.formateadorFecha(conHora).format();
+    },
+
+    fechaArchivo() {
+        const partes = this.formateadorFecha().formatToParts();
+        const { year, month, day } = Object.fromEntries(partes.map(({ type, value }) => [type, value]));
+        return `${year}-${month}-${day}`;
+    },
+
+    cargarDocumento(tipo = '', numero = '') {
+        const $tipo = $('#tipodocumento');
+        $tipo.find('[data-registrado]').remove();
+        if (tipo && !$tipo.find('option').toArray().some(opcion => opcion.value === tipo)) {
+            const opcion = new Option(`${tipo} (registrado)`, tipo);
+            opcion.dataset.registrado = '';
+            $tipo.append(opcion);
+        }
+        $tipo.val(tipo).selectpicker('refresh');
+        $('#numdocumento').val(numero);
+        this.actualizarDocumento();
+    },
+
+    actualizarDocumento(cambioDeTipo = false) {
+        const tipo = $('#tipodocumento').val();
+        const $numero = $('#numdocumento');
+        const esConsumidorFinal = tipo === 'CF';
+        const ejemplos = { DPI: '13 dígitos del CUI', NIT: 'Ejemplo 1234567-K', PASAPORTE: 'Número de pasaporte', CF: 'CF' };
+        $numero.attr('placeholder', ejemplos[tipo] || 'Número de documento')
+            .attr('inputmode', tipo === 'DPI' ? 'numeric' : 'text')
+            .prop('readOnly', esConsumidorFinal);
+        if (cambioDeTipo && (esConsumidorFinal || $numero.val() === 'CF')) {
+            $numero.val(esConsumidorFinal ? 'CF' : '');
+        }
+    },
+
     avisar(mensaje) {
         bootbox.alert($('<div>').text(mensaje).html());
     },
@@ -28,3 +72,5 @@ const operaciones = {
         return $.get('../ajax/sucursal.php?op=selectOperacion');
     },
 };
+
+$('#tipodocumento').on('change', () => operaciones.actualizarDocumento(true));

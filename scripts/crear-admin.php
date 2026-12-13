@@ -4,9 +4,13 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-$documento = trim($argv[1] ?? '');
-if ($documento === '' || strlen($documento) > 20) {
-    fwrite(STDERR, "Uso: php scripts/crear-admin.php DOCUMENTO\n");
+require_once __DIR__ . '/../config/documento.php';
+
+$tipo = strtoupper(trim($argv[2] ?? 'DPI'));
+try {
+    $documento = prepararDocumento($tipo, trim($argv[1] ?? ''));
+} catch (DomainException $error) {
+    fwrite(STDERR, "Uso: php scripts/crear-admin.php DOCUMENTO [DPI|NIT|PASAPORTE]\n" . $error->getMessage() . PHP_EOL);
     exit(1);
 }
 
@@ -19,7 +23,7 @@ if ($clave === '') {
 
 require_once __DIR__ . '/../config/Conexion.php';
 try {
-    ejecutarTransaccion(function () use ($documento, $clave) {
+    ejecutarTransaccion(function () use ($tipo, $documento, $clave) {
         ejecutarPreparadaFila('SELECT idpermiso FROM permiso WHERE idpermiso = 1 FOR UPDATE');
         if (ejecutarPreparadaFila('SELECT idusuario FROM usuarios LIMIT 1')) {
             throw new DomainException('La base ya tiene usuarios. Use el módulo de acceso para administrarlos.');
@@ -30,7 +34,7 @@ try {
         }
 
         $id = insertarYObtenerId("INSERT INTO usuarios (nombre, apellidopaterno, tipodocumento, numdocumento, cargo, clave)
-            VALUES ('Administrador', 'SimplePOS', 'DNI', ?, 'Administrador', ?)", [$documento, password_hash($clave, PASSWORD_DEFAULT)]);
+            VALUES ('Administrador', 'SimplePOS', ?, ?, 'Administrador', ?)", [$tipo, $documento, password_hash($clave, PASSWORD_DEFAULT)]);
         guardarCambio('INSERT INTO rol (idpermiso, idusuario) SELECT idpermiso, ? FROM permiso WHERE idpermiso BETWEEN 1 AND 8', [$id]);
     });
     echo "Administrador creado.\n";

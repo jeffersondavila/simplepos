@@ -57,7 +57,7 @@ if (!isset($_SESSION['nombre'])) {
                       <th>Fecha</th>
                       <th>Proveedor</th>
                       <th>Usuario</th>
-                      <th>Total Compra</th>
+                      <th>Total de compra (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                       <th>Estado</th>
                       <th>Sucursal</th>
                     </thead>
@@ -97,7 +97,7 @@ if (!isset($_SESSION['nombre'])) {
                               <th>Opciones</th>
                               <th>Producto</th>
                               <th>Cantidad</th>
-                              <th>Precio Compra</th>
+                              <th>Precio de compra (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                               <th>Subtotal</th>
                             </thead>
                             <tbody></tbody>

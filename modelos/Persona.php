@@ -107,10 +107,11 @@ class Persona
         return ejecutarConsulta($sql);
     }
 
-    // Agregar este nuevo método a la clase Persona
     public function buscarClientePublicoGeneral()
     {
-        $sql = "SELECT idpersona FROM persona WHERE tipopersona = 'Cliente' AND nombre = 'Público' AND apellidopaterno = 'General' AND estado = 1";
+        $sql = "SELECT idpersona FROM persona WHERE tipopersona = 'Cliente' AND estado = 1
+                AND ((tipodocumento = 'CF' AND numdocumento = 'CF') OR (nombre = 'Público' AND apellidopaterno = 'General'))
+                ORDER BY (tipodocumento = 'CF') DESC, idpersona LIMIT 1";
         return ejecutarConsulta($sql);
     }
 }

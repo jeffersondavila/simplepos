@@ -61,28 +61,16 @@ if (!isset($_SESSION['nombre'])) {
                       <input class="form-control" type="text" name="apellidomaterno" id="apellidomaterno" maxlength="100" placeholder="Apellido materno">
                     </div>
 
-                    <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                      <label for="tipodocumento">Tipo Documento <span class="text-danger">(*)</span></label>
-                      <select class="form-control selectpicker" name="tipodocumento" id="tipodocumento" required>
-                        <option value="DNI">DNI</option>
-                        <option value="RUC">RUC</option>
-                        <option value="CEDULA">Cédula</option>
-                      </select>
-                    </div>
-
-                    <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                      <label for="numdocumento">Número Documento <span class="text-danger">(*)</span></label>
-                      <input class="form-control" type="text" name="numdocumento" id="numdocumento" maxlength="20" placeholder="Número de documento" required>
-                    </div>
+                    <?php require __DIR__ . '/partials/documento.php'; ?>
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
                       <label for="direccion">Dirección</label>
-                      <input class="form-control" type="text" name="direccion" id="direccion" maxlength="70" placeholder="Dirección">
+                      <input class="form-control" type="text" name="direccion" id="direccion" maxlength="200" placeholder="Calle o avenida, zona, municipio y departamento">
                     </div>
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
                       <label for="telefono">Teléfono</label>
-                      <input class="form-control" type="text" name="telefono" id="telefono" maxlength="20" placeholder="Teléfono de contacto">
+                      <input class="form-control" type="tel" name="telefono" id="telefono" maxlength="20" placeholder="+502 5555-1234">
                     </div>
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">

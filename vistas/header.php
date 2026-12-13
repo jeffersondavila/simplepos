@@ -12,7 +12,7 @@ $usuarioApellidoMaterno = htmlspecialchars((string) ($_SESSION['apellidomaterno'
 $usuarioCargo = htmlspecialchars((string) ($_SESSION['cargo'] ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
-<html lang="es-bo">
+<html lang="es-GT">
 
 <head>
   <meta charset="utf-8">

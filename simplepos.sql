@@ -2,7 +2,7 @@
 -- Generado: 2026-05-18
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-SET time_zone = "+00:00";
+SET time_zone = '-06:00';
 
 CREATE DATABASE IF NOT EXISTS `simplepos` DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
 USE `simplepos`;

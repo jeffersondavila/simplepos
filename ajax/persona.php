@@ -3,6 +3,7 @@ require_once "../config/auth.php";
 requireAuth();
 require_once "../modelos/Persona.php";
 require_once "../config/Conexion.php";
+require_once "../config/documento.php";
 
 $persona = new Persona();
 
@@ -11,8 +12,6 @@ $tipopersona = isset($_POST["tipopersona"]) ? limpiarCadena($_POST["tipopersona"
 $nombre = isset($_POST["nombre"]) ? limpiarCadena($_POST["nombre"]) : "";
 $apellidopaterno = isset($_POST["apellidopaterno"]) ? limpiarCadena($_POST["apellidopaterno"]) : "";
 $apellidomaterno = isset($_POST["apellidomaterno"]) ? limpiarCadena($_POST["apellidomaterno"]) : "";
-$tipodocumento = isset($_POST["tipodocumento"]) ? limpiarCadena($_POST["tipodocumento"]) : "";
-$numdocumento = isset($_POST["numdocumento"]) ? limpiarCadena($_POST["numdocumento"]) : "";
 $direccion = isset($_POST["direccion"]) ? limpiarCadena($_POST["direccion"]) : "";
 $telefono = isset($_POST["telefono"]) ? limpiarCadena($_POST["telefono"]) : "";
 $email = isset($_POST["email"]) ? limpiarCadena($_POST["email"]) : "";
@@ -21,6 +20,17 @@ switch ($_GET["op"]) {
     case 'guardaryeditar':
         requerirAlgunPermiso(['ventas', 'compras']);
         verificarCsrf();
+        $tipo = trim((string) filter_input(INPUT_POST, 'tipodocumento'));
+        $numero = trim((string) filter_input(INPUT_POST, 'numdocumento'));
+        $actual = $idpersona ? $persona->mostrar((int) $idpersona) : null;
+        try {
+            $numdocumento = limpiarCadena(prepararDocumento($tipo, $numero, $actual, $tipopersona === 'Cliente'));
+        } catch (DomainException $error) {
+            http_response_code(422);
+            echo $error->getMessage();
+            break;
+        }
+        $tipodocumento = limpiarCadena($tipo);
         // Verificar si el documento ya existe
         $documento_existe = $persona->verificarDocumento($numdocumento, $idpersona);
         if ($documento_existe->num_rows > 0) {

@@ -103,12 +103,20 @@ class Usuario
 
     //función para verificar el acceso al sistema
     //Devuelve la fila (incluyendo clave) para que el controlador verifique con password_verify.
-    public function verificar($numdocumento)
+    public function verificar($numdocumento, bool $soloDpi = false)
     {
         $sql = "SELECT idusuario, nombre, apellidopaterno, apellidomaterno, tipodocumento, numdocumento, telefono, correo, cargo, imagen, estado, clave
               FROM usuarios 
               WHERE numdocumento = ?";
+        if ($soloDpi) {
+            $sql .= " AND tipodocumento = 'DPI'";
+        }
         return ejecutarPreparada($sql, [$numdocumento]);
+    }
+
+    public static function documentoEnUso(string $numero, int $idusuario): bool
+    {
+        return ejecutarPreparadaFila('SELECT idusuario FROM usuarios WHERE numdocumento = ? AND idusuario <> ? LIMIT 1', [$numero, $idusuario]) !== null;
     }
 
     //actualiza únicamente el hash de la contraseña (para migración legacy -> password_hash)

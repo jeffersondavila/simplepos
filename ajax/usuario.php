@@ -18,8 +18,6 @@ $idusuario = isset($_POST["idusuario"]) ? limpiarCadena($_POST["idusuario"]) : "
 $nombre = isset($_POST["nombre"]) ? limpiarCadena($_POST["nombre"]) : "";
 $apellidopaterno = isset($_POST["apellidopaterno"]) ? limpiarCadena($_POST["apellidopaterno"]) : "";
 $apellidomaterno = isset($_POST["apellidomaterno"]) ? limpiarCadena($_POST["apellidomaterno"]) : "";
-$tipodocumento = isset($_POST["tipodocumento"]) ? limpiarCadena($_POST["tipodocumento"]) : "";
-$numdocumento = isset($_POST["numdocumento"]) ? limpiarCadena($_POST["numdocumento"]) : "";
 $direccion = isset($_POST["direccion"]) ? limpiarCadena($_POST["direccion"]) : "";
 $telefono = isset($_POST["telefono"]) ? limpiarCadena($_POST["telefono"]) : "";
 $correo = isset($_POST["correo"]) ? limpiarCadena($_POST["correo"]) : "";
@@ -32,6 +30,22 @@ switch ($_GET["op"]) {
         requireAuth();
         requerirPermiso('acceso');
         verificarCsrf();
+        require_once "../config/documento.php";
+        $tipo = trim((string) filter_input(INPUT_POST, 'tipodocumento'));
+        $numero = trim((string) filter_input(INPUT_POST, 'numdocumento'));
+        $actual = $idusuario ? $usuario->mostrar($idusuario) : null;
+        try {
+            $numero = prepararDocumento($tipo, $numero, $actual);
+            if ($numero !== ($actual['numdocumento'] ?? null) && Usuario::documentoEnUso($numero, (int) $idusuario)) {
+                throw new DomainException('El número de documento ya está registrado para otro usuario.');
+            }
+        } catch (DomainException $error) {
+            http_response_code(422);
+            echo $error->getMessage();
+            break;
+        }
+        $tipodocumento = limpiarCadena($tipo);
+        $numdocumento = limpiarCadena($numero);
         if (!file_exists($_FILES['imagen']['tmp_name']) || !is_uploaded_file($_FILES['imagen']['tmp_name'])) {
             $imagen = limpiarCadena($_POST["imagenactual"]);
         } else {
@@ -52,7 +66,6 @@ switch ($_GET["op"]) {
         } else {
             // Si no se cambió la contraseña, se conserva el hash actual sin re-leerlo del cliente
             if (empty($clave)) {
-                $actual = $usuario->mostrar($idusuario);
                 $clavehash = $actual['clave'];
             }
             $rspta = $usuario->editar($idusuario, $nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento, $direccion, $telefono, $correo, $cargo, $clavehash, $imagen, $permisos);
@@ -136,11 +149,16 @@ switch ($_GET["op"]) {
         break;
 
     case 'verificar':
+        require_once "../config/documento.php";
         $numdocumentoa = is_string($_POST['numdocumentoa'] ?? null) ? trim($_POST['numdocumentoa']) : '';
         $clavea = $_POST['clavea'] ?? '';
 
         $rspta = $usuario->verificar($numdocumentoa);
         $fetch = $rspta->fetch_object();
+        $cui = cuiSinEspacios($numdocumentoa);
+        if (!$fetch && $cui !== null && $cui !== $numdocumentoa) {
+            $fetch = $usuario->verificar($cui, true)->fetch_object();
+        }
 
         if (!$fetch || !is_string($clavea) || !verifyPassword($clavea, $fetch->clave)) {
             echo 'null';
