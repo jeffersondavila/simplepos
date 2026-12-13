@@ -30,8 +30,8 @@ function limpiar() {
     $("#descripcion").val("");
     $("#stock").val("");
     $("#stock_actual").val("");
-    $("#preciocompra").val("");
-    $("#precioventa").val("");
+    $("#preciocompra, #preciocompra_actual").val("");
+    $("#precioventa, #precioventa_actual").val("");
     $("#imagenmuestra").attr("src", "");
     $("#imagenactual").val("");
     $("#print").hide();
@@ -257,8 +257,8 @@ function mostrar(idproducto) {
             $("#nombre").val(data.nombre);
             $("#stock").val(data.stock);
             $("#stock_actual").val(data.stock);
-            $("#preciocompra").val(data.preciocompra);
-            $("#precioventa").val(data.precioventa);
+            $("#preciocompra, #preciocompra_actual").val(data.preciocompra);
+            $("#precioventa, #precioventa_actual").val(data.precioventa);
             $("#descripcion").val(data.descripcion);
             $("#imagenmuestra").show();
             $("#imagenmuestra").attr("src", data.imagen ? "../files/productos/" + data.imagen : "../public/img/default-50x50.gif");
@@ -268,23 +268,38 @@ function mostrar(idproducto) {
         });
 }
 
-// Función para desactivar
 function mostrarAjustes(idproducto) {
-    $.post('../ajax/producto.php?op=listarAjustes', {idproducto}, null, 'json').done(function (ajustes) {
-        if (!ajustes.length) {
-            operaciones.avisar('Este artículo aún no tiene ajustes manuales registrados.');
+    mostrarHistorialProducto(idproducto, 'listarAjustes', 'Ajustes de stock', {
+        stock_anterior: 'Anterior',
+        stock_nuevo: 'Nuevo',
+    }, 'Este artículo aún no tiene ajustes manuales registrados.');
+}
+
+function mostrarCambiosDePrecio(idproducto) {
+    mostrarHistorialProducto(idproducto, 'listarCambiosDePrecio', 'Historial de precios', {
+        preciocompra_anterior: 'Compra anterior',
+        preciocompra_nuevo: 'Compra nueva',
+        precioventa_anterior: 'Venta anterior',
+        precioventa_nuevo: 'Venta nueva',
+    }, 'Este artículo aún no tiene cambios de precio registrados.');
+}
+
+function mostrarHistorialProducto(idproducto, accion, titulo, campos, mensajeVacio) {
+    $.post('../ajax/producto.php?op=' + accion, {idproducto}, null, 'json').done(function (registros) {
+        if (!registros.length) {
+            operaciones.avisar(mensajeVacio);
             return;
         }
-        const tabla = $('<table class="table table-condensed">');
-        const cabecera = $('<tr>').appendTo($('<thead>').appendTo(tabla));
-        ['Fecha', 'Sucursal', 'Usuario', 'Anterior', 'Nuevo'].forEach(titulo => $('<th>').text(titulo).appendTo(cabecera));
-        const cuerpo = $('<tbody>').appendTo(tabla);
-        ajustes.forEach(function (ajuste) {
+        const columnas = Object.entries({fechacreacion: 'Fecha', sucursal: 'Sucursal', usuario: 'Usuario', ...campos});
+        const tablaHistorial = $('<table class="table table-condensed">');
+        const cabecera = $('<tr>').appendTo($('<thead>').appendTo(tablaHistorial));
+        columnas.forEach(([, etiqueta]) => $('<th scope="col">').text(etiqueta).appendTo(cabecera));
+        const cuerpo = $('<tbody>').appendTo(tablaHistorial);
+        registros.forEach(function (registro) {
             const fila = $('<tr>').appendTo(cuerpo);
-            [ajuste.fechacreacion, ajuste.sucursal, ajuste.usuario, ajuste.stock_anterior, ajuste.stock_nuevo]
-                .forEach(valor => $('<td>').text(valor).appendTo(fila));
+            columnas.forEach(([campo]) => $('<td>').text(registro[campo]).appendTo(fila));
         });
-        bootbox.dialog({title: 'Ajustes de stock', message: $('<div class="table-responsive">').append(tabla), size: 'large'});
+        bootbox.dialog({title: titulo, message: $('<div class="table-responsive">').append(tablaHistorial), size: 'large'});
     }).fail(peticion => operaciones.avisarError(peticion));
 }
 

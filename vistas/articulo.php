@@ -67,11 +67,13 @@ if (!isset($_SESSION['nombre'])) {
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                             <label for="preciocompra">Precio Compra <span class="text-danger">(*)</span></label>
-                                            <input class="form-control" type="number" step="0.01" name="preciocompra" id="preciocompra" required>
+                                            <input class="form-control" type="number" min="0" max="99999999.99" step="0.01" name="preciocompra" id="preciocompra" required>
+                                            <input type="hidden" name="preciocompra_actual" id="preciocompra_actual">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                             <label for="precioventa">Precio Venta <span class="text-danger">(*)</span></label>
-                                            <input class="form-control" type="number" step="0.01" name="precioventa" id="precioventa" required>
+                                            <input class="form-control" type="number" min="0" max="99999999.99" step="0.01" name="precioventa" id="precioventa" required>
+                                            <input type="hidden" name="precioventa_actual" id="precioventa_actual">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                             <label for="descripcion">Descripción</label>

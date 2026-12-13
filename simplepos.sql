@@ -123,6 +123,23 @@ CREATE TABLE `ajuste_stock` (
   CONSTRAINT `ajuste_stock_usuario_fk` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
+CREATE TABLE `historial_precio_producto` (
+  `idcambio` int(11) NOT NULL AUTO_INCREMENT,
+  `idproducto` int(11) NOT NULL,
+  `idsucursal` int(11) NOT NULL,
+  `idusuario` int(11) NOT NULL,
+  `preciocompra_anterior` decimal(10,2) NOT NULL,
+  `preciocompra_nuevo` decimal(10,2) NOT NULL,
+  `precioventa_anterior` decimal(10,2) NOT NULL,
+  `precioventa_nuevo` decimal(10,2) NOT NULL,
+  `fechacreacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`idcambio`),
+  KEY `historial_precio_producto_orden` (`idproducto`, `idcambio`),
+  CONSTRAINT `historial_precio_producto_fk` FOREIGN KEY (`idproducto`) REFERENCES `producto` (`idproducto`),
+  CONSTRAINT `historial_precio_sucursal_fk` FOREIGN KEY (`idsucursal`) REFERENCES `sucursal` (`idsucursal`),
+  CONSTRAINT `historial_precio_usuario_fk` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
 CREATE TABLE `compra` (
   `idcompra` int(11) NOT NULL AUTO_INCREMENT,
   `idproveedor` int(11) NOT NULL,

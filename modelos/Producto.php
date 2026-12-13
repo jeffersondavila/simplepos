@@ -6,7 +6,7 @@ class Producto
 {
     public function insertar($idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario): void
     {
-        $stock = $this->validarFicha($codigo, $stock, $preciocompra, $precioventa);
+        [$stock, $preciocompra, $precioventa] = $this->validarFicha($codigo, $stock, $preciocompra, $precioventa);
         ejecutarTransaccion(function () use ($idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario) {
             Inventario::bloquearSucursales([$idsucursal]);
             if (Inventario::productoPorCodigo($idsucursal, $codigo)) {
@@ -22,10 +22,10 @@ class Producto
         });
     }
 
-    public function editar($idproducto, $idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado = null): void
+    public function editar($idproducto, $idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado = null, array $preciosEsperados = []): void
     {
-        $stock = $this->validarFicha($codigo, $stock, $preciocompra, $precioventa);
-        ejecutarTransaccion(function () use ($idproducto, $idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado) {
+        [$stock, $preciocompra, $precioventa] = $this->validarFicha($codigo, $stock, $preciocompra, $precioventa);
+        ejecutarTransaccion(function () use ($idproducto, $idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado, $preciosEsperados) {
             Inventario::bloquearSucursales([$idsucursal]);
             $actual = Inventario::bloquearProductos([$idproducto])[$idproducto];
             $stockActual = (int) $actual['stock'];
@@ -46,13 +46,44 @@ class Producto
                 throw new DomainException('El stock cambió mientras editaba el artículo. Vuelva a abrir la ficha.');
             }
 
+            $compraAnterior = $actual['preciocompra'];
+            $ventaAnterior = $actual['precioventa'];
+            $preciocompra = $this->resolverPrecioEditado($compraAnterior, $preciocompra, $preciosEsperados['compra'] ?? null);
+            $precioventa = $this->resolverPrecioEditado($ventaAnterior, $precioventa, $preciosEsperados['venta'] ?? null);
+
             guardarCambio(
                 'UPDATE producto SET idcategoria = ?, codigo = ?, nombre = ?, stock = ?, descripcion = ?, imagen = ?,
                     preciocompra = ?, precioventa = ?, idsucursal = ? WHERE idproducto = ?',
                 [$idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idproducto]
             );
             $this->registrarAjuste($idproducto, $idsucursal, $idusuario, $stockActual, $stock);
+            if ($compraAnterior !== $preciocompra || $ventaAnterior !== $precioventa) {
+                guardarCambio(
+                    'INSERT INTO historial_precio_producto (idproducto, idsucursal, idusuario,
+                        preciocompra_anterior, preciocompra_nuevo, precioventa_anterior, precioventa_nuevo)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    [$idproducto, $idsucursal, $idusuario, $compraAnterior, $preciocompra, $ventaAnterior, $precioventa]
+                );
+            }
         });
+    }
+
+    private function resolverPrecioEditado(string $actual, string $nuevo, $esperado): string
+    {
+        if ($esperado === null || $esperado === '') {
+            return $nuevo;
+        }
+        // El valor leído puede ser negativo en un catálogo anterior a la validación de precios.
+        if (!is_string($esperado) || !preg_match('/\A-?[0-9]{1,8}\.[0-9]{2}\z/', $esperado)) {
+            throw new DomainException('Vuelva a abrir la ficha para consultar los precios vigentes.');
+        }
+        if ($nuevo === $esperado) {
+            return $actual;
+        }
+        if ($actual !== $esperado && $actual !== $nuevo) {
+            throw new DomainException('El precio cambió mientras editaba el artículo. Vuelva a abrir la ficha.');
+        }
+        return $nuevo;
     }
 
     private function registrarAjuste(int $idproducto, int $idsucursal, int $idusuario, int $anterior, int $nuevo): void
@@ -72,15 +103,23 @@ class Producto
             WHERE a.idproducto = ? ORDER BY a.idajuste DESC", [$idproducto]);
     }
 
-    private function validarFicha(string $codigo, $stock, $preciocompra, $precioventa): int
+    public function listarCambiosDePrecio(int $idproducto)
+    {
+        return ejecutarPreparada("SELECT h.fechacreacion, s.nombre AS sucursal,
+            CONCAT_WS(' ', u.nombre, u.apellidopaterno) AS usuario,
+            h.preciocompra_anterior, h.preciocompra_nuevo, h.precioventa_anterior, h.precioventa_nuevo
+            FROM historial_precio_producto h JOIN sucursal s ON s.idsucursal = h.idsucursal
+            JOIN usuarios u ON u.idusuario = h.idusuario
+            WHERE h.idproducto = ? ORDER BY h.idcambio DESC", [$idproducto]);
+    }
+
+    private function validarFicha(string $codigo, $stock, $preciocompra, $precioventa): array
     {
         $unidades = filter_var($stock, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 2147483647]]);
         if ($codigo === '' || $unidades === false) {
             throw new DomainException('Ingrese un código y un stock entero mayor o igual a cero.');
         }
-        Importe::centavos($preciocompra);
-        Importe::centavos($precioventa);
-        return $unidades;
+        return [$unidades, Importe::decimal(Importe::centavos($preciocompra)), Importe::decimal(Importe::centavos($precioventa))];
     }
 
     public function desactivar(int $idproducto)

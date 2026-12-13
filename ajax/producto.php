@@ -35,7 +35,9 @@ switch ($_GET["op"]) {
             ];
             if ($idproducto) {
                 $stockEsperado = filter_var($_POST['stock_actual'] ?? '', FILTER_VALIDATE_INT);
-                $producto->editar($idproducto, ...array_merge($datos, [$stockEsperado === false ? null : $stockEsperado]));
+                $datos[] = $stockEsperado === false ? null : $stockEsperado;
+                $datos[] = ['compra' => $_POST['preciocompra_actual'] ?? null, 'venta' => $_POST['precioventa_actual'] ?? null];
+                $producto->editar($idproducto, ...$datos);
                 echo 'Datos actualizados correctamente';
             } else {
                 $producto->insertar(...$datos);
@@ -73,6 +75,19 @@ switch ($_GET["op"]) {
         echo json_encode($producto->listarAjustes($idproducto)->fetch_all(MYSQLI_ASSOC));
         break;
 
+    case 'listarCambiosDePrecio':
+        try {
+            $historial = $producto->listarCambiosDePrecio($idproducto);
+            if (!$historial) {
+                throw new RuntimeException('No se pudo consultar el historial de precios.');
+            }
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode($historial->fetch_all(MYSQLI_ASSOC));
+        } catch (Throwable $error) {
+            responderErrorOperacion($error);
+        }
+        break;
+
     case 'listar':
         requerirPermiso('almacen');
         $rspta = $producto->listar();
@@ -85,7 +100,8 @@ switch ($_GET["op"]) {
                     '<button class="btn btn-danger btn-xs" onclick="desactivar('.$reg->idproducto.')"><i class="fa fa-close"></i></button>' : 
                     '<button class="btn btn-warning btn-xs" onclick="mostrar('.$reg->idproducto.')"><i class="fa fa-pencil"></i></button> ' .
                     '<button class="btn btn-primary btn-xs" onclick="activar('.$reg->idproducto.')"><i class="fa fa-check"></i></button>') .
-                    ' <button class="btn btn-default btn-xs" title="Ajustes de stock" aria-label="Ajustes de stock" onclick="mostrarAjustes(' . (int) $reg->idproducto . ')"><i class="fa fa-history"></i></button>',
+                    ' <button class="btn btn-default btn-xs" title="Ajustes de stock" aria-label="Ajustes de stock" onclick="mostrarAjustes(' . (int) $reg->idproducto . ')"><i class="fa fa-history"></i></button>' .
+                    ' <button type="button" class="btn btn-default btn-xs" title="Historial de precios" aria-label="Historial de precios" onclick="mostrarCambiosDePrecio(' . (int) $reg->idproducto . ')"><i class="fa fa-tags" aria-hidden="true"></i></button>',
                 "1" => htmlspecialchars($reg->nombre),
                 "2" => htmlspecialchars($reg->categoria),
                 "3" => htmlspecialchars($reg->codigo),

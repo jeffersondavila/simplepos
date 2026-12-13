@@ -12,7 +12,7 @@ class InventarioPdf extends PDF_MC_Table
             'Precio compra' => 27, 'Precio venta' => 27];
 
         $this->SetFont('Arial', 'B', 12);
-        $this->Cell(0, 8, 'LISTA DE PRODUCTOS', 0, 1, 'C');
+        $this->Cell(0, 8, 'INVENTARIO DE PRODUCTOS - PRECIOS VIGENTES', 0, 1, 'C');
         $this->Ln(2);
         $this->SetFont('Arial', 'B', 9);
         $this->SetFillColor(232, 232, 232);

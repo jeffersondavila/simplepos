@@ -263,10 +263,10 @@ if (!isset($_SESSION['nombre'])) {
                             <th width="80" class="hidden-xs"><i class="fa fa-image"></i> Imagen</th>
                             <th><i class="fa fa-cube"></i> Artículo</th>
                             <th class="hidden-xs hidden-sm"><i class="fa fa-barcode"></i> Código</th>
-                            <th class="hidden-xs"><i class="fa fa-tag"></i> Precio</th>
+                            <th class="hidden-xs"><i class="fa fa-tag"></i> Precio actual</th>
                             <th><i class="fa fa-sort-numeric-asc"></i> Unidades</th>
                             <th class="hidden-xs"><i class="fa fa-shopping-cart"></i> Ventas</th>
-                            <th><i class="fa fa-money"></i> Total</th>
+                            <th><i class="fa fa-money"></i> Total bruto</th>
                           </tr>
                         </thead>
                         <tbody>

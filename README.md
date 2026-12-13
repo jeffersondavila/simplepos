@@ -149,10 +149,11 @@ http://localhost/SimplePOS/
 
 ## Actualizar una base existente
 
-Durante una ventana sin operaciones y con una copia de la base, configure `.env` para la instalación que está actualizando y ejecute lo siguiente desde la raíz del proyecto. El comando admite reejecución.
+Durante una ventana sin operaciones y con una copia de la base, configure `.env` para la instalación que está actualizando y ejecute las migraciones pendientes desde la raíz del proyecto. Los comandos admiten reejecución.
 
 ```bash
 php migraciones/001_integridad_operativa.php
+php migraciones/002_historial_precios.php
 ```
 
 La migración agrega las sucursales a compras, ventas y traspasos, identifica los medios de pago por código y corrige las asignaciones si detecta el catálogo de permisos de la demostración anterior. Los usuarios deben volver a iniciar sesión para cargar sus permisos actuales.
@@ -160,6 +161,8 @@ La migración agrega las sucursales a compras, ventas y traspasos, identifica lo
 Las ventas históricas conservan el total, el detalle y los pagos originales. El ticket identifica las diferencias si los registros de una venta antigua no cuadran. Los traspasos históricos completados conservan su estado y sus saldos. Para completar una solicitud antigua pendiente con un solo origen, seleccione su destino en el listado.
 
 En una operación nueva, ventas y compras se registran en una sola sucursal. Los traspasos buscan el mismo código de artículo en el destino y crean su ficha cuando hace falta. Si el código está duplicado dentro de una sucursal, el traspaso se detiene sin mover unidades. El historial de ajustes de stock del catálogo registra quién cambió el saldo, cuándo y en qué sucursal.
+
+La migración `002` agrega **Historial de precios** al listado de artículos. Desde el primer cambio, la bitácora guarda los precios de compra y venta anteriores y nuevos, la fecha, la sucursal y el usuario. Las compras, ventas y recibos históricos conservan los importes registrados en sus renglones. El reporte de inventario muestra precios vigentes.
 
 ---
 
