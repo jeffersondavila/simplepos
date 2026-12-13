@@ -65,16 +65,16 @@ class Persona
     }
 
     //listar registros de proveedores
-    public function listarp()
+    public function listarp(bool $soloActivos = true)
     {
-        $sql = "SELECT * FROM persona WHERE tipopersona = 'Proveedor' AND estado = 1";
+        $sql = "SELECT * FROM persona WHERE tipopersona = 'Proveedor'" . ($soloActivos ? " AND estado = 1" : "");
         return ejecutarConsulta($sql);
     }
 
     //listar registros de clientes
-    public function listarc()
+    public function listarc(bool $soloActivos = true)
     {
-        $sql = "SELECT * FROM persona WHERE tipopersona = 'Cliente' AND estado = 1";
+        $sql = "SELECT * FROM persona WHERE tipopersona = 'Cliente'" . ($soloActivos ? " AND estado = 1" : "");
         return ejecutarConsulta($sql);
     }
 

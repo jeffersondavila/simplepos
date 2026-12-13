@@ -55,8 +55,8 @@ class Empresa {
     }
     
     //método para verificar si ya existe el NIT
-    public function verificarNit($nit){
-        $sql = "SELECT * FROM empresa WHERE nit = '$nit'";
+    public function verificarNit($nit, int $idempresa = 0){
+        $sql = "SELECT idempresa FROM empresa WHERE nit = '$nit' AND idempresa <> $idempresa LIMIT 1";
         return ejecutarConsulta($sql);
     }
 }

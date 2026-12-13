@@ -1,4 +1,4 @@
- <?php
+<?php
 require_once "../config/auth.php";
 requireAuth();
 require_once "../modelos/Permiso.php";
@@ -28,4 +28,3 @@ switch ($_GET["op"]) {
 		echo json_encode($results);
 		break;
 }
- ?>

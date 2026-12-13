@@ -67,7 +67,7 @@ switch ($_GET["op"]) {
 
     case 'listarp':
         requerirAlgunPermiso(['ventas', 'compras']);
-        $rspta = $persona->listarp();
+        $rspta = $persona->listarp(false);
         $data = array();
 
         while ($reg = $rspta->fetch_object()) {
@@ -79,8 +79,8 @@ switch ($_GET["op"]) {
                 "1" => htmlspecialchars($reg->nombre . ' ' . $reg->apellidopaterno . ' ' . $reg->apellidomaterno),
                 "2" => htmlspecialchars($reg->tipodocumento),
                 "3" => htmlspecialchars($reg->numdocumento),
-                "4" => htmlspecialchars($reg->telefono),
-                "5" => htmlspecialchars($reg->email),
+                "4" => htmlspecialchars($reg->telefono ?? ''),
+                "5" => htmlspecialchars($reg->email ?? ''),
                 "6" => ($reg->estado == 1) ? '<span class="label bg-green">Activado</span>' : '<span class="label bg-red">Desactivado</span>'
             );
         }
@@ -95,7 +95,7 @@ switch ($_GET["op"]) {
 
     case 'listarc':
         requerirAlgunPermiso(['ventas', 'compras']);
-        $rspta = $persona->listarc();
+        $rspta = $persona->listarc(false);
         $data = array();
 
         while ($reg = $rspta->fetch_object()) {
@@ -107,8 +107,8 @@ switch ($_GET["op"]) {
                 "1" => htmlspecialchars($reg->nombre . ' ' . $reg->apellidopaterno . ' ' . $reg->apellidomaterno),
                 "2" => htmlspecialchars($reg->tipodocumento),
                 "3" => htmlspecialchars($reg->numdocumento),
-                "4" => htmlspecialchars($reg->telefono),
-                "5" => htmlspecialchars($reg->email),
+                "4" => htmlspecialchars($reg->telefono ?? ''),
+                "5" => htmlspecialchars($reg->email ?? ''),
                 "6" => ($reg->estado == 1) ? '<span class="label bg-green">Activado</span>' : '<span class="label bg-red">Desactivado</span>'
             );
         }

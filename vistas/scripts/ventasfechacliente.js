@@ -4,7 +4,7 @@ var tabla;
 function init() {
     listar();
     // Cargamos los clientes en el select
-    $.post("../ajax/venta.php?op=selectCliente", function (r) {
+    $.post("../ajax/venta.php?op=selectCliente", { incluirInactivos: 1 }, function (r) {
         $("#idcliente").html(r).prepend(new Option('Todos los clientes', '')).val('');
         $('#idcliente').selectpicker('refresh');
     });

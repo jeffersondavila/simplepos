@@ -92,9 +92,10 @@ try {
             break;
 
         case 'selectCliente':
-            requerirAlgunPermiso(['ventas', 'consultav']);
+            $incluirInactivos = ($_POST['incluirInactivos'] ?? '') === '1';
+            requerirAlgunPermiso($incluirInactivos ? ['consultav'] : ['ventas', 'consultav']);
             require_once __DIR__ . '/../modelos/Persona.php';
-            $registros = (new Persona())->listarc();
+            $registros = (new Persona())->listarc(!$incluirInactivos);
             while ($fila = $registros->fetch_object()) {
                 $nombre = trim($fila->nombre . ' ' . $fila->apellidopaterno . ' ' . $fila->apellidomaterno);
                 echo '<option value="' . (int) $fila->idpersona . '">' . htmlspecialchars($nombre) . '</option>';

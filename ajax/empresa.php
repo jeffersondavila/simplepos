@@ -18,8 +18,8 @@ switch ($_GET["op"]) {
         requerirPermiso('configuracion');
         verificarCsrf();
         // Validar NIT único
-        $nitExiste = $empresa->verificarNit($nit);
-        if(empty($idempresa) && $nitExiste->num_rows > 0){
+        $nitExiste = $empresa->verificarNit($nit, (int) $idempresa);
+        if ($nitExiste->num_rows > 0) {
             echo "El NIT ya está registrado en el sistema";
             break;
         }
@@ -67,9 +67,9 @@ switch ($_GET["op"]) {
                     '<button class="btn btn-primary btn-xs" onclick="activar('.$reg->idempresa.')"><i class="fa fa-check"></i></button>',
                 "1" => htmlspecialchars($reg->nombre),
                 "2" => htmlspecialchars($reg->nit),
-                "3" => htmlspecialchars($reg->direccion),
-                "4" => htmlspecialchars($reg->telefono),
-                "5" => htmlspecialchars($reg->email),
+                "3" => htmlspecialchars($reg->direccion ?? ''),
+                "4" => htmlspecialchars($reg->telefono ?? ''),
+                "5" => htmlspecialchars($reg->email ?? ''),
                 "6" => ($reg->estado) ? '<span class="label bg-green">Activado</span>' : '<span class="label bg-red">Desactivado</span>'
             );
         }
