@@ -34,6 +34,20 @@ const operaciones = {
         return `${year}-${month}-${day}`;
     },
 
+    habilitarExportacionConsulta(tabla, habilitar) {
+        tabla.buttons('.buttons-collection, .buttons-copy, .buttons-csv, .buttons-excel, .buttons-pdf').enable(habilitar);
+    },
+
+    observarExportacionConsulta(campoEntidad) {
+        const campos = ['fecha_inicio', 'fecha_fin', campoEntidad];
+        $('#tbllistado').on('xhr.dt', (_evento, configuracion, respuesta) => {
+            const tabla = new $.fn.dataTable.Api(configuracion);
+            const filtros = tabla.ajax.params();
+            const vigente = campos.every(campo => filtros?.[campo] === $('#' + campo).val());
+            this.habilitarExportacionConsulta(tabla, vigente && Array.isArray(respuesta?.aaData));
+        });
+    },
+
     cargarDocumento(tipo = '', numero = '') {
         const $tipo = $('#tipodocumento');
         $tipo.find('[data-registrado]').remove();

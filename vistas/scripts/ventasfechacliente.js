@@ -2,6 +2,7 @@ var tabla;
 
 // Función que se ejecuta al inicio
 function init() {
+    operaciones.observarExportacionConsulta('idcliente');
     listar();
     // Cargamos los clientes en el select
     $.post("../ajax/venta.php?op=selectCliente", { incluirInactivos: 1 }, function (r) {
@@ -17,6 +18,7 @@ function listar() {
     const inicio = $('#fecha_inicio').val();
     const fin = $('#fecha_fin').val();
 
+    if (tabla) operaciones.habilitarExportacionConsulta(tabla, false);
     if (!inicio || !fin) return;
     if (inicio > fin) {
         alert("La fecha de inicio no puede ser mayor a la fecha fin");
@@ -35,6 +37,7 @@ function listar() {
         buttons: [{
             extend: 'collection',
             text: 'Reportes',
+            enabled: false,
             orientation: 'landscape',
             buttons: [
                 {
