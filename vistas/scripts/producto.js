@@ -29,6 +29,7 @@ function limpiar() {
     $("#nombre").val("");
     $("#descripcion").val("");
     $("#stock").val("");
+    $("#stock_actual").val("");
     $("#preciocompra").val("");
     $("#precioventa").val("");
     $("#imagenmuestra").attr("src", "");
@@ -230,6 +231,7 @@ function guardaryeditar(e) {
         data: formData,
         contentType: false,
         processData: false,
+        error: peticion => operaciones.avisarError(peticion),
         success: function (datos) {
             bootbox.alert(datos);
             mostrarform(false);
@@ -254,6 +256,7 @@ function mostrar(idproducto) {
             $("#codigo").val(data.codigo);
             $("#nombre").val(data.nombre);
             $("#stock").val(data.stock);
+            $("#stock_actual").val(data.stock);
             $("#preciocompra").val(data.preciocompra);
             $("#precioventa").val(data.precioventa);
             $("#descripcion").val(data.descripcion);
@@ -266,6 +269,25 @@ function mostrar(idproducto) {
 }
 
 // Función para desactivar
+function mostrarAjustes(idproducto) {
+    $.post('../ajax/producto.php?op=listarAjustes', {idproducto}, null, 'json').done(function (ajustes) {
+        if (!ajustes.length) {
+            operaciones.avisar('Este artículo aún no tiene ajustes manuales registrados.');
+            return;
+        }
+        const tabla = $('<table class="table table-condensed">');
+        const cabecera = $('<tr>').appendTo($('<thead>').appendTo(tabla));
+        ['Fecha', 'Sucursal', 'Usuario', 'Anterior', 'Nuevo'].forEach(titulo => $('<th>').text(titulo).appendTo(cabecera));
+        const cuerpo = $('<tbody>').appendTo(tabla);
+        ajustes.forEach(function (ajuste) {
+            const fila = $('<tr>').appendTo(cuerpo);
+            [ajuste.fechacreacion, ajuste.sucursal, ajuste.usuario, ajuste.stock_anterior, ajuste.stock_nuevo]
+                .forEach(valor => $('<td>').text(valor).appendTo(fila));
+        });
+        bootbox.dialog({title: 'Ajustes de stock', message: $('<div class="table-responsive">').append(tabla), size: 'large'});
+    }).fail(peticion => operaciones.avisarError(peticion));
+}
+
 function desactivar(idproducto) {
     bootbox.confirm("¿Está seguro de desactivar este producto?", function (result) {
         if (result) {

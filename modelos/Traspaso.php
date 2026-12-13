@@ -1,144 +1,171 @@
 <?php
-require_once "../config/Conexion.php";
+require_once __DIR__ . '/Inventario.php';
 
 class Traspaso
 {
-    // Constructor
-    public function __construct() {}
-
-    // Método para insertar un nuevo traspaso
-    public function insertar($idusuario, $motivo, $observaciones, $idproducto, $cantidad)
+    public function insertar($idusuario, string $motivo, string $observaciones, $origen, $destino, $idproducto, $cantidad): void
     {
-        $sql = "INSERT INTO traspaso (idusuario, motivo, observaciones) 
-                VALUES ('$idusuario', '$motivo', '$observaciones')";
-
-        // Usamos ejecutarConsulta_retornarID para obtener el ID del traspaso insertado
-        $idtraspasonew = ejecutarConsulta_retornarID($sql);
-
-        $num_elementos = 0;
-        $sw = true;
-
-        while ($num_elementos < count($idproducto)) {
-            $idprod = (int) $idproducto[$num_elementos];
-            $cant = (int) $cantidad[$num_elementos];
-
-            $sql_detalle = "INSERT INTO detalletraspaso(idtraspaso, idproducto, cantidad)
-                           VALUES ('$idtraspasonew', '$idprod', '$cant')";
-
-            ejecutarConsulta($sql_detalle) or $sw = false;
-
-            $num_elementos++;
+        if ($motivo === '' || mb_strlen($motivo) > 200) {
+            throw new DomainException('Ingrese un motivo de hasta 200 caracteres para el traspaso.');
         }
+        $origen = filter_var($origen, FILTER_VALIDATE_INT);
+        $destino = filter_var($destino, FILTER_VALIDATE_INT);
+        $this->validarSucursales($origen, $destino);
+        $lineas = Inventario::leerLineas($idproducto, $cantidad);
 
-        return $sw;
+        ejecutarTransaccion(function () use ($idusuario, $motivo, $observaciones, $origen, $destino, $lineas) {
+            Inventario::bloquearSucursales([$origen, $destino]);
+            $salidas = Inventario::cantidadesPorProducto($lineas, -1);
+            $productos = Inventario::bloquearProductos(array_keys($salidas));
+            Inventario::sucursalProductos($productos, $origen);
+            Inventario::saldos($productos, $salidas);
+
+            $idtraspaso = insertarYObtenerId(
+                'INSERT INTO traspaso (idusuario, motivo, observaciones, idsucursal_origen, idsucursal_destino)
+                 VALUES (?, ?, ?, ?, ?)',
+                [$idusuario, $motivo, $observaciones, $origen, $destino]
+            );
+            foreach ($salidas as $id => $salida) {
+                guardarCambio('INSERT INTO detalletraspaso (idtraspaso, idproducto, cantidad) VALUES (?, ?, ?)',
+                    [$idtraspaso, $id, -$salida]);
+            }
+        });
     }
 
-    // Método para completar un traspaso
-    public function completar($idtraspaso, $iddetalletraspaso)
+    public function completar(int $idtraspaso, $destinoHistorico = null): void
     {
-        $fecha_completado = date("Y-m-d H:i:s");
-        $sql = "UPDATE traspaso SET estado='Completado', fecha_completado='$fecha_completado' 
-                WHERE idtraspaso='$idtraspaso'";
+        ejecutarTransaccion(function () use ($idtraspaso, $destinoHistorico) {
+            $traspaso = $this->bloquearPendiente($idtraspaso);
+            $detalle = ejecutarPreparada(
+                'SELECT d.iddetalletraspaso, d.idproducto, d.cantidad, d.estado, p.idsucursal
+                 FROM detalletraspaso d JOIN producto p ON p.idproducto = d.idproducto
+                 WHERE d.idtraspaso = ? ORDER BY d.iddetalletraspaso',
+                [$idtraspaso]
+            )->fetch_all(MYSQLI_ASSOC);
+            if (!$detalle) {
+                throw new DomainException('El traspaso no tiene productos.');
+            }
+            foreach ($detalle as $linea) {
+                if ($linea['estado'] !== 'Pendiente' || (int) $linea['cantidad'] <= 0) {
+                    throw new DomainException('El traspaso contiene renglones históricos inválidos.');
+                }
+            }
 
-        ejecutarConsulta($sql);
+            $origen = (int) ($traspaso['idsucursal_origen'] ?? $detalle[0]['idsucursal']);
+            $destino = filter_var($traspaso['idsucursal_destino'] ?? $destinoHistorico, FILTER_VALIDATE_INT);
+            $this->validarSucursales($origen, $destino);
+            Inventario::bloquearSucursales([$origen, $destino]);
 
-        $num_elementos = 0;
-        $sw = true;
+            $movimientos = Inventario::cantidadesPorProducto($detalle, -1);
+            $productos = Inventario::bloquearProductos(array_keys($movimientos));
+            Inventario::sucursalProductos($productos, $origen);
+            Inventario::saldos($productos, $movimientos);
 
-        while ($num_elementos < count($iddetalletraspaso)) {
-            $iddetalle = (int) $iddetalletraspaso[$num_elementos];
+            $idsDestino = [];
+            foreach ($productos as $id => $producto) {
+                if (trim($producto['codigo']) === '') {
+                    throw new DomainException('Todos los productos necesitan un código para identificar su ficha en destino.');
+                }
+                Inventario::productoPorCodigo($origen, $producto['codigo']);
+                $fichaDestino = Inventario::productoPorCodigo($destino, $producto['codigo']);
+                if ($fichaDestino && !(int) $fichaDestino['estado']) {
+                    throw new DomainException('Una de las fichas de destino está inactiva.');
+                }
 
-            // Obtener el idproducto y cantidad para actualizar el stock
-            $sql_detalle = "SELECT idproducto, cantidad FROM detalletraspaso
-                           WHERE iddetalletraspaso='$iddetalle'";
-            $respuesta = ejecutarConsulta($sql_detalle);
-            $reg = $respuesta->fetch_object();
-            $idproducto = $reg->idproducto;
-            $cantidad = $reg->cantidad;
+                $idDestino = $fichaDestino
+                    ? (int) $fichaDestino['idproducto']
+                    : $this->crearProductoDestino($producto, $destino);
+                $idsDestino[$id] = $idDestino;
+                $movimientos[$idDestino] = ($movimientos[$idDestino] ?? 0) - $movimientos[$id];
+            }
+            Inventario::mover($movimientos);
 
-            // Actualizar el estado del detalle
-            $sql_update = "UPDATE detalletraspaso SET estado='Completado'
-                          WHERE iddetalletraspaso='$iddetalle'";
+            foreach ($detalle as $linea) {
+                guardarCambio("UPDATE detalletraspaso SET idproducto_destino = ?, estado = 'Completado'
+                    WHERE iddetalletraspaso = ?", [$idsDestino[$linea['idproducto']], $linea['iddetalletraspaso']]);
+            }
+            guardarCambio("UPDATE traspaso SET idsucursal_origen = ?, idsucursal_destino = ?,
+                estado = 'Completado', fecha_completado = NOW() WHERE idtraspaso = ?", [$origen, $destino, $idtraspaso]);
+        });
+    }
 
-            ejecutarConsulta($sql_update) or $sw = false;
-
-            // Actualizar el stock del producto
-            $sql_update_stock = "UPDATE producto SET stock = stock - '$cantidad' 
-                               WHERE idproducto = '$idproducto'";
-            ejecutarConsulta($sql_update_stock) or $sw = false;
-
-            $num_elementos++;
+    private function validarSucursales($origen, $destino): void
+    {
+        if (!$origen || !$destino || $origen < 1 || $destino < 1 || $origen === $destino) {
+            throw new DomainException('Seleccione dos sucursales distintas para el origen y el destino.');
         }
-
-        return $sw;
     }
 
-    // Método para cancelar un traspaso
-    public function cancelar($idtraspaso)
+    private function crearProductoDestino(array $origen, int $destino): int
     {
-        $sql = "UPDATE traspaso SET estado='Cancelado' WHERE idtraspaso='$idtraspaso'";
-        $sql_detalle = "UPDATE detalletraspaso SET estado='Cancelado' WHERE idtraspaso='$idtraspaso'";
-
-        ejecutarConsulta($sql);
-        ejecutarConsulta($sql_detalle);
-
-        return true;
+        return insertarYObtenerId(
+            'INSERT INTO producto (idcategoria, idsucursal, codigo, nombre, stock, descripcion, imagen, preciocompra, precioventa, estado)
+             VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, 1)',
+            [$origen['idcategoria'], $destino, $origen['codigo'], $origen['nombre'], $origen['descripcion'],
+                $origen['imagen'], $origen['preciocompra'], $origen['precioventa']]
+        );
     }
 
-    // Método para listar todos los traspasos
+    private function bloquearPendiente(int $idtraspaso): array
+    {
+        $traspaso = ejecutarPreparadaFila(
+            'SELECT estado, idsucursal_origen, idsucursal_destino FROM traspaso WHERE idtraspaso = ? FOR UPDATE',
+            [$idtraspaso]
+        );
+        if (!$traspaso || $traspaso['estado'] !== 'Pendiente') {
+            throw new DomainException('El traspaso no existe o ya dejó de estar pendiente.');
+        }
+        return $traspaso;
+    }
+
+    public function cancelar(int $idtraspaso): void
+    {
+        ejecutarTransaccion(function () use ($idtraspaso) {
+            $this->bloquearPendiente($idtraspaso);
+            $procesado = ejecutarPreparadaFila("SELECT iddetalletraspaso FROM detalletraspaso
+                WHERE idtraspaso = ? AND estado <> 'Pendiente' LIMIT 1", [$idtraspaso]);
+            if ($procesado) {
+                throw new DomainException('El traspaso contiene renglones procesados y requiere revisión de inventario.');
+            }
+            guardarCambio("UPDATE detalletraspaso SET estado = 'Cancelado' WHERE idtraspaso = ?", [$idtraspaso]);
+            guardarCambio("UPDATE traspaso SET estado = 'Cancelado' WHERE idtraspaso = ?", [$idtraspaso]);
+        });
+    }
+
+    private function consultaCabecera(): string
+    {
+        return "SELECT t.idtraspaso, t.idusuario, t.fecha_solicitud, t.fecha_completado, t.motivo, t.observaciones, t.estado,
+                t.idsucursal_origen, t.idsucursal_destino, origen.nombre AS origen, destino.nombre AS destino,
+                CONCAT_WS(' ', u.nombre, u.apellidopaterno) AS usuario
+                FROM traspaso t JOIN usuarios u ON u.idusuario = t.idusuario
+                LEFT JOIN sucursal origen ON origen.idsucursal = t.idsucursal_origen
+                LEFT JOIN sucursal destino ON destino.idsucursal = t.idsucursal_destino";
+    }
+
     public function listar()
     {
-        $sql = "SELECT t.idtraspaso, t.fecha_solicitud, t.motivo,
-                CONCAT(u.nombre, ' ', u.apellidopaterno) as usuario,
-                t.estado
-                FROM traspaso t
-                INNER JOIN usuarios u ON t.idusuario = u.idusuario
-                ORDER BY t.idtraspaso DESC";
-
-        return ejecutarConsulta($sql);
+        return ejecutarConsulta($this->consultaCabecera() . ' ORDER BY t.idtraspaso DESC');
     }
 
-    // Método para mostrar los datos de un traspaso específico
-    public function mostrar($idtraspaso)
+    public function mostrar(int $idtraspaso)
     {
-        $sql = "SELECT t.idtraspaso, t.idusuario,
-                t.fecha_solicitud, t.fecha_completado,
-                t.motivo, t.observaciones, t.estado,
-                CONCAT(u.nombre, ' ', u.apellidopaterno) as usuario
-                FROM traspaso t
-                INNER JOIN usuarios u ON t.idusuario = u.idusuario
-                WHERE t.idtraspaso = '$idtraspaso'";
-
-        return ejecutarConsultaSimpleFila($sql);
+        return ejecutarPreparadaFila($this->consultaCabecera() . ' WHERE t.idtraspaso = ?', [$idtraspaso]);
     }
 
-    // Método para listar los detalles de un traspaso
-    public function listarDetalle($idtraspaso)
+    public function listarDetalle(int $idtraspaso)
     {
-        $sql = "SELECT dt.iddetalletraspaso, dt.idtraspaso, dt.idproducto, 
-                p.nombre as producto, p.codigo, p.stock, p.imagen,
-                dt.cantidad, dt.estado
-                FROM detalletraspaso dt
-                INNER JOIN producto p ON dt.idproducto = p.idproducto
-                WHERE dt.idtraspaso = '$idtraspaso'";
-
-        return ejecutarConsulta($sql);
+        return ejecutarPreparada(
+            'SELECT d.iddetalletraspaso, d.idtraspaso, d.idproducto, d.idproducto_destino,
+                p.nombre AS producto, p.codigo, p.stock, p.imagen, p.idsucursal,
+                d.cantidad, d.estado
+             FROM detalletraspaso d JOIN producto p ON p.idproducto = d.idproducto
+             WHERE d.idtraspaso = ? ORDER BY d.iddetalletraspaso',
+            [$idtraspaso]
+        );
     }
 
-    // Método para verificar el stock disponible
-    public function verificarStock($idproducto, $cantidad)
-    {
-        $sql = "SELECT stock FROM producto WHERE idproducto = '$idproducto'";
-        $respuesta = ejecutarConsulta($sql);
-        $reg = $respuesta->fetch_object();
-
-        return ($reg->stock >= $cantidad);
-    }
-
-    // Método para contar los traspasos por estado
     public function contarTraspasosPorEstado()
     {
-        $sql = "SELECT estado, COUNT(*) as total FROM traspaso GROUP BY estado";
-        return ejecutarConsulta($sql);
+        return ejecutarConsulta('SELECT estado, COUNT(*) AS total FROM traspaso GROUP BY estado');
     }
 }

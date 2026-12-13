@@ -1,158 +1,117 @@
 <?php
-require_once "../config/auth.php";
-require_once "../modelos/Compra.php";
-requireAuth();
+require_once __DIR__ . '/../config/auth.php';
+require_once __DIR__ . '/../config/operaciones.php';
+requerirPermiso('compras');
+require_once __DIR__ . '/../modelos/Compra.php';
 
 $compra = new Compra();
+$idcompra = filter_var($_POST['idcompra'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 
-$idcompra = isset($_POST["idcompra"]) ? limpiarCadena($_POST["idcompra"]) : "";
-$idproveedor = isset($_POST["idproveedor"]) ? limpiarCadena($_POST["idproveedor"]) : "";
-$idusuario = $_SESSION["idusuario"];
-$total_compra = isset($_POST["total_compra"]) ? limpiarCadena($_POST["total_compra"]) : "";
-
-switch ($_GET["op"]) {
-    case 'guardaryeditar':
-        requerirPermiso('compras');
-        verificarCsrf();
-        if (empty($idcompra)) {
-            $rspta = $compra->insertar(
-                $idproveedor,
-                $idusuario,
-                $total_compra,
-                $_POST["idproducto"],
-                $_POST["cantidad"],
-                $_POST["precio_compra"]
+try {
+    switch ($_GET['op'] ?? '') {
+        case 'guardaryeditar':
+            verificarCsrf();
+            if ($idcompra) {
+                throw new DomainException('Una compra registrada solo puede anularse o reactivarse.');
+            }
+            $compra->insertar(
+                filter_var($_POST['idproveedor'] ?? 0, FILTER_VALIDATE_INT) ?: 0,
+                (int) $_SESSION['idusuario'],
+                $_POST['idsucursal'] ?? null,
+                $_POST['idproducto'] ?? [],
+                $_POST['cantidad'] ?? [],
+                $_POST['precio_compra'] ?? []
             );
-            echo $rspta ? "Compra registrada correctamente" : "No se pudo registrar la compra";
-        }
-        break;
+            echo 'Compra registrada correctamente';
+            break;
 
-    case 'anular':
-        requerirPermiso('compras');
-        verificarCsrf();
-        $rspta = $compra->anular((int) $idcompra);
-        echo $rspta ? "Compra anulada correctamente" : "No se pudo anular la compra";
-        break;
+        case 'anular':
+            verificarCsrf();
+            $compra->anular($idcompra);
+            echo 'Compra anulada correctamente';
+            break;
 
-    case 'activar':
-        requerirPermiso('compras');
-        verificarCsrf();
-        $rspta = $compra->activar((int) $idcompra);
-        echo $rspta ? "Compra activada correctamente" : "No se pudo activar la compra";
-        break;
+        case 'activar':
+            verificarCsrf();
+            $compra->activar($idcompra);
+            echo 'Compra activada correctamente';
+            break;
 
-    case 'mostrar':
-        requerirPermiso('compras');
-        $rspta = $compra->mostrar((int) $idcompra);
-        echo json_encode($rspta);
-        break;
+        case 'mostrar':
+            echo json_encode($compra->mostrar($idcompra));
+            break;
 
-    case 'listarDetalle':
-        $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-        $rspta = $compra->listarDetalle($id);
-        $total = 0;
+        case 'listarDetalle':
+            $id = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
+            $registro = $compra->mostrar($id);
+            if (!$registro) {
+                throw new DomainException('La compra no existe.');
+            }
+            $detalle = $compra->listarDetalle($id);
+            echo '<thead style="background-color:#A9D0F5"><tr><th>Opciones</th><th>Producto</th>
+                    <th>Cantidad</th><th>Precio compra</th><th>Subtotal</th></tr></thead><tbody>';
+            while ($fila = $detalle->fetch_object()) {
+                echo '<tr><td></td><td>' . htmlspecialchars($fila->nombre) . '</td><td>' . htmlspecialchars($fila->cantidad) .
+                    '</td><td>' . htmlspecialchars($fila->preciocompra) . '</td><td>' . htmlspecialchars($fila->subtotal) . '</td></tr>';
+            }
+            echo '</tbody><tfoot><tr><th colspan="4">TOTAL REGISTRADO</th><th>' .
+                htmlspecialchars(PRO_MONEDA . ' ' . $registro['total']) . '</th></tr></tfoot>';
+            break;
 
-        echo '<thead style="background-color:#A9D0F5">
-                <th>Opciones</th>
-                <th>Producto</th>
-                <th>Cantidad</th>
-                <th>Precio Compra</th>
-                <th>Subtotal</th>
-              </thead>';
+        case 'listar':
+            $data = [];
+            $registros = $compra->listar();
 
-        while ($reg = $rspta->fetch_object()) {
-            echo '<tr class="filas">
-                    <td></td>
-                    <td>' . htmlspecialchars($reg->nombre, ENT_QUOTES) . '</td>
-                    <td>' . htmlspecialchars($reg->cantidad, ENT_QUOTES) . '</td>
-                    <td>' . htmlspecialchars($reg->precio_compra, ENT_QUOTES) . '</td>
-                    <td>' . htmlspecialchars($reg->precio_compra * $reg->cantidad, ENT_QUOTES) . '</td>
-                  </tr>';
-            $total = $total + ($reg->precio_compra * $reg->cantidad);
-        }
+            while ($fila = $registros->fetch_object()) {
+                $id = (int) $fila->idcompra;
+                $activa = $fila->estado === 'Aceptado';
+                $data[] = [
+                    '<button class="btn btn-warning btn-xs" onclick="mostrar(' . $id . ')"><i class="fa fa-eye"></i></button> ' .
+                        ($activa
+                            ? '<button class="btn btn-danger btn-xs" onclick="anular(' . $id . ')"><i class="fa fa-close"></i></button>'
+                            : '<button class="btn btn-success btn-xs" onclick="activar(' . $id . ')"><i class="fa fa-check"></i></button>'),
+                    $fila->fecha, htmlspecialchars($fila->proveedor), htmlspecialchars($fila->usuario), $fila->total,
+                    $activa ? '<span class="label bg-green">Aceptado</span>' : '<span class="label bg-red">Anulado</span>',
+                    htmlspecialchars($fila->sucursal ?? 'Sin registrar'),
+                ];
+            }
+            echo json_encode(['sEcho' => 1, 'iTotalRecords' => count($data), 'iTotalDisplayRecords' => count($data), 'aaData' => $data]);
+            break;
 
-        echo '<tfoot>
-                <th>TOTAL</th>
-                <th></th>
-                <th></th>
-                <th></th>
-                <th><h4 id="total">S/. ' . $total . '</h4><input type="hidden" name="total_compra" id="total_compra"></th>
-              </tfoot>';
-        break;
+        case 'selectProveedor':
+            require_once __DIR__ . '/../modelos/Persona.php';
+            $registros = (new Persona())->listarp();
+            while ($fila = $registros->fetch_object()) {
+                echo '<option value="' . (int) $fila->idpersona . '">' .
+                    htmlspecialchars(trim($fila->nombre . ' ' . $fila->apellidopaterno)) . '</option>';
+            }
+            break;
 
-    case 'listar':
-        requerirPermiso('compras');
-        $rspta = $compra->listar();
-        $data = array();
+        case 'listarProductos':
+            require_once __DIR__ . '/../modelos/Producto.php';
+            $sucursal = filter_var($_GET['idsucursal'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
+            $registros = (new Producto())->listarActivos($sucursal);
+            $data = [];
+            while ($fila = $registros->fetch_object()) {
+                $nombre = htmlspecialchars(json_encode($fila->nombre, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8');
+                $imagen = $fila->imagen ? '../files/productos/' . rawurlencode($fila->imagen) : '../public/img/default-50x50.gif';
+                $data[] = [
+                    '<button type="button" class="btn btn-warning" aria-label="Agregar producto" onclick="agregarDetalle(' . (int) $fila->idproducto .
+                        ',' . $nombre . ',' . $fila->preciocompra . ')"><span class="fa fa-plus"></span></button>',
+                    htmlspecialchars($fila->nombre), htmlspecialchars($fila->codigo), $fila->stock,
+                    '<img src="' . $imagen . '" height="50" width="50" alt="">',
+                ];
+            }
+            echo json_encode(['sEcho' => 1, 'iTotalRecords' => count($data), 'iTotalDisplayRecords' => count($data), 'aaData' => $data]);
+            break;
 
-        while ($reg = $rspta->fetch_object()) {
-            $data[] = array(
-                "0" => ($reg->estado == 'Aceptado')
-                    ? '<button class="btn btn-warning btn-xs" onclick="mostrar(' . $reg->idcompra . ')"><i class="fa fa-eye"></i></button>' . ' '
-                    . '<button class="btn btn-danger btn-xs" onclick="anular(' . $reg->idcompra . ')"><i class="fa fa-close"></i></button>'
-                    : '<button class="btn btn-warning btn-xs" onclick="mostrar(' . $reg->idcompra . ')"><i class="fa fa-eye"></i></button>' . ' '
-                    . '<button class="btn btn-success btn-xs" onclick="activar(' . $reg->idcompra . ')"><i class="fa fa-check"></i></button>',
-                "1" => $reg->fecha,
-                "2" => htmlspecialchars($reg->proveedor),
-                "3" => htmlspecialchars($reg->usuario),
-                "4" => $reg->total,
-                "5" => ($reg->estado == 'Aceptado')
-                    ? '<span class="label bg-green">Aceptado</span>'
-                    : '<span class="label bg-red">Anulado</span>'
-            );
-        }
-
-        $results = array(
-            "sEcho" => 1,
-            "iTotalRecords" => count($data),
-            "iTotalDisplayRecords" => count($data),
-            "aaData" => $data
-        );
-
-        echo json_encode($results);
-        break;
-
-    case 'selectProveedor':
-        require_once "../modelos/Persona.php";
-        $persona = new Persona();
-        $rspta = $persona->listarp();
-
-        while ($reg = $rspta->fetch_object()) {
-            echo '<option value="' . $reg->idpersona . '">' . htmlspecialchars($reg->nombre) . ' ' . htmlspecialchars($reg->apellidopaterno) . '</option>';
-        }
-        break;
-
-    case 'listarProductos':
-        require_once "../modelos/Producto.php";
-        $producto = new Producto();
-        $rspta = $producto->listarActivos();
-        $data = array();
-
-        while ($reg = $rspta->fetch_object()) {
-            $data[] = array(
-                "0" => '<button class="btn btn-warning" onclick="agregarDetalle(' . $reg->idproducto . ',\'' . addslashes(htmlspecialchars($reg->nombre)) . '\')">
-                        <span class="fa fa-plus"></span></button>',
-                "1" => htmlspecialchars($reg->nombre),
-                "2" => htmlspecialchars($reg->codigo),
-                "3" => $reg->stock,
-                "4" => "<img src='".(!empty($reg->imagen) ? '../files/productos/'.htmlspecialchars($reg->imagen, ENT_QUOTES) : '../public/img/default-50x50.gif')."' height='50px' width='50px'>"
-            );
-        }
-
-        $results = array(
-            "sEcho" => 1,
-            "iTotalRecords" => count($data),
-            "iTotalDisplayRecords" => count($data),
-            "aaData" => $data
-        );
-
-        echo json_encode($results);
-        break;
-    case 'obtenerPrecioProducto':
-        require_once "../modelos/Producto.php";
-        $producto = new Producto();
-        $idproducto = isset($_POST['idproducto']) ? limpiarCadena($_POST['idproducto']) : '';
-        $rspta = $producto->mostrar($idproducto);
-        echo json_encode($rspta);
-        break;
+        case 'obtenerPrecioProducto':
+            require_once __DIR__ . '/../modelos/Producto.php';
+            $id = filter_var($_POST['idproducto'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
+            $producto = (new Producto())->mostrar($id);
+            echo json_encode($producto ? ['preciocompra' => $producto['preciocompra']] : null);
+            break;
+    }
+} catch (Throwable $error) {
+    responderErrorOperacion($error);
 }

@@ -59,6 +59,7 @@ if (!isset($_SESSION['nombre'])) {
                       <th>Usuario</th>
                       <th>Total Compra</th>
                       <th>Estado</th>
+                      <th>Sucursal</th>
                     </thead>
                     <tbody></tbody>
                   </table>
@@ -67,15 +68,19 @@ if (!isset($_SESSION['nombre'])) {
                 <!-- Formulario de registro -->
                 <div class="panel-body" id="formularioregistros">
                   <form action="" name="formulario" id="formulario" method="POST">
-                    <div class="form-group col-lg-8 col-md-8 col-xs-12">
+                    <div class="form-group col-md-6 col-xs-12">
                       <label for="idproveedor">Proveedor(*):</label>
                       <input type="hidden" name="idcompra" id="idcompra">
                       <select name="idproveedor" id="idproveedor" class="form-control selectpicker" data-live-search="true" required></select>
                     </div>
-                    <div class="form-group col-lg-4 col-md-4 col-xs-12">
-                      <label for="fecha_hora">Fecha(*):</label>
-                      <input class="form-control" type="date" name="fecha_hora" id="fecha_hora" required>
+                    <div class="form-group col-md-6 col-xs-12">
+                      <label for="idsucursal">Sucursal</label>
+                      <select name="idsucursal" id="idsucursal" class="form-control selectpicker" data-live-search="true" required>
+                        <option value="">Seleccione una sucursal</option>
+                      </select>
                     </div>
+
+                    <p id="referencia-compra" class="col-xs-12" style="display:none"></p>
 
                     <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
                       <div class="panel panel-primary">
@@ -100,7 +105,7 @@ if (!isset($_SESSION['nombre'])) {
                               <tr>
                                 <th colspan="4">TOTAL</th>
                                 <th>
-                                  <h4 id="total">S/. 0.00</h4><input type="hidden" name="total_compra" id="total_compra">
+                                  <h4 id="total"><?php echo htmlspecialchars(PRO_MONEDA); ?> 0.00</h4>
                                 </th>
                               </tr>
                             </tfoot>
@@ -135,12 +140,12 @@ if (!isset($_SESSION['nombre'])) {
     </div>
 
     <!-- Modal -->
-    <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
       <div class="modal-dialog modal-lg">
         <div class="modal-content">
           <div class="modal-header">
             <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
-            <h4 class="modal-title">Seleccione un Producto</h4>
+            <h4 class="modal-title" id="myModalLabel">Seleccione un producto</h4>
           </div>
           <div class="modal-body table-responsive">
             <table id="tblproductos" class="table table-striped table-bordered table-condensed table-hover">

@@ -104,15 +104,30 @@ CREATE TABLE `producto` (
   `estado` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`idproducto`),
   KEY `idcategoria` (`idcategoria`),
-  KEY `idsucursal` (`idsucursal`),
+  KEY `producto_sucursal_codigo` (`idsucursal`, `codigo`),
   CONSTRAINT `producto_ibfk_1` FOREIGN KEY (`idcategoria`) REFERENCES `categoria` (`idcategoria`),
   CONSTRAINT `producto_ibfk_2` FOREIGN KEY (`idsucursal`) REFERENCES `sucursal` (`idsucursal`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+CREATE TABLE `ajuste_stock` (
+  `idajuste` int(11) NOT NULL AUTO_INCREMENT,
+  `idproducto` int(11) NOT NULL,
+  `idsucursal` int(11) NOT NULL,
+  `idusuario` int(11) NOT NULL,
+  `stock_anterior` int(11) NOT NULL,
+  `stock_nuevo` int(11) NOT NULL,
+  `fechacreacion` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`idajuste`),
+  CONSTRAINT `ajuste_stock_producto_fk` FOREIGN KEY (`idproducto`) REFERENCES `producto` (`idproducto`),
+  CONSTRAINT `ajuste_stock_sucursal_fk` FOREIGN KEY (`idsucursal`) REFERENCES `sucursal` (`idsucursal`),
+  CONSTRAINT `ajuste_stock_usuario_fk` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `compra` (
   `idcompra` int(11) NOT NULL AUTO_INCREMENT,
   `idproveedor` int(11) NOT NULL,
   `idusuario` int(11) NOT NULL,
+  `idsucursal` int(11) DEFAULT NULL,
   `total` decimal(10,2) NOT NULL DEFAULT 0.00,
   `fechacreacion` datetime DEFAULT NULL,
   `estado` tinyint(1) NOT NULL DEFAULT 1,
@@ -120,7 +135,8 @@ CREATE TABLE `compra` (
   KEY `idproveedor` (`idproveedor`),
   KEY `idusuario` (`idusuario`),
   CONSTRAINT `compra_ibfk_1` FOREIGN KEY (`idproveedor`) REFERENCES `persona` (`idpersona`),
-  CONSTRAINT `compra_ibfk_2` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`)
+  CONSTRAINT `compra_ibfk_2` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`),
+  CONSTRAINT `compra_sucursal_fk` FOREIGN KEY (`idsucursal`) REFERENCES `sucursal` (`idsucursal`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `detallecompra` (
@@ -140,15 +156,18 @@ CREATE TABLE `detallecompra` (
 
 CREATE TABLE `metodos_pago` (
   `id_metodo` int(11) NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(32) DEFAULT NULL,
   `nombre` varchar(100) NOT NULL,
   `estado` tinyint(1) NOT NULL DEFAULT 1,
-  PRIMARY KEY (`id_metodo`)
+  PRIMARY KEY (`id_metodo`),
+  UNIQUE KEY `metodos_pago_codigo` (`codigo`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `venta` (
   `idventa` int(11) NOT NULL AUTO_INCREMENT,
   `idcliente` int(11) NOT NULL,
   `idusuario` int(11) NOT NULL,
+  `idsucursal` int(11) DEFAULT NULL,
   `totalventa` decimal(10,2) NOT NULL DEFAULT 0.00,
   `metodopago` varchar(100) DEFAULT NULL,
   `fechacreacion` datetime DEFAULT NULL,
@@ -157,7 +176,8 @@ CREATE TABLE `venta` (
   KEY `idcliente` (`idcliente`),
   KEY `idusuario` (`idusuario`),
   CONSTRAINT `venta_ibfk_1` FOREIGN KEY (`idcliente`) REFERENCES `persona` (`idpersona`),
-  CONSTRAINT `venta_ibfk_2` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`)
+  CONSTRAINT `venta_ibfk_2` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`),
+  CONSTRAINT `venta_sucursal_fk` FOREIGN KEY (`idsucursal`) REFERENCES `sucursal` (`idsucursal`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `detalleventa` (
@@ -166,7 +186,7 @@ CREATE TABLE `detalleventa` (
   `idproducto` int(11) NOT NULL,
   `cantidad` int(11) NOT NULL DEFAULT 0,
   `precioventa` decimal(10,2) NOT NULL DEFAULT 0.00,
-  `descuento` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `descuento` decimal(10,2) NOT NULL DEFAULT 0.00 COMMENT 'Descuento total del renglón',
   `fechacreacion` datetime DEFAULT NULL,
   `estado` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`iddetalleventa`),
@@ -195,6 +215,8 @@ CREATE TABLE `pagos_venta` (
 CREATE TABLE `traspaso` (
   `idtraspaso` int(11) NOT NULL AUTO_INCREMENT,
   `idusuario` int(11) NOT NULL,
+  `idsucursal_origen` int(11) DEFAULT NULL,
+  `idsucursal_destino` int(11) DEFAULT NULL,
   `motivo` varchar(200) DEFAULT NULL,
   `observaciones` text DEFAULT NULL,
   `fecha_solicitud` datetime DEFAULT CURRENT_TIMESTAMP,
@@ -202,18 +224,33 @@ CREATE TABLE `traspaso` (
   `estado` varchar(20) NOT NULL DEFAULT 'Pendiente',
   PRIMARY KEY (`idtraspaso`),
   KEY `idusuario` (`idusuario`),
-  CONSTRAINT `traspaso_ibfk_1` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`)
+  CONSTRAINT `traspaso_ibfk_1` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`),
+  CONSTRAINT `traspaso_origen_fk` FOREIGN KEY (`idsucursal_origen`) REFERENCES `sucursal` (`idsucursal`),
+  CONSTRAINT `traspaso_destino_fk` FOREIGN KEY (`idsucursal_destino`) REFERENCES `sucursal` (`idsucursal`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `detalletraspaso` (
   `iddetalletraspaso` int(11) NOT NULL AUTO_INCREMENT,
   `idtraspaso` int(11) NOT NULL,
   `idproducto` int(11) NOT NULL,
+  `idproducto_destino` int(11) DEFAULT NULL,
   `cantidad` int(11) NOT NULL DEFAULT 0,
   `estado` varchar(20) NOT NULL DEFAULT 'Pendiente',
   PRIMARY KEY (`iddetalletraspaso`),
   KEY `idtraspaso` (`idtraspaso`),
   KEY `idproducto` (`idproducto`),
   CONSTRAINT `detalletraspaso_ibfk_1` FOREIGN KEY (`idtraspaso`) REFERENCES `traspaso` (`idtraspaso`),
-  CONSTRAINT `detalletraspaso_ibfk_2` FOREIGN KEY (`idproducto`) REFERENCES `producto` (`idproducto`)
+  CONSTRAINT `detalletraspaso_ibfk_2` FOREIGN KEY (`idproducto`) REFERENCES `producto` (`idproducto`),
+  CONSTRAINT `detalletraspaso_destino_fk` FOREIGN KEY (`idproducto_destino`) REFERENCES `producto` (`idproducto`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+INSERT INTO `permiso` (`idpermiso`, `nombre`) VALUES
+(1, 'Escritorio'), (2, 'Almacén'), (3, 'Compras'), (4, 'Ventas'),
+(5, 'Acceso'), (6, 'Consulta de compras'), (7, 'Consulta de ventas'), (8, 'Configuración');
+
+INSERT INTO `metodos_pago` (`id_metodo`, `codigo`, `nombre`) VALUES
+(1, 'EFECTIVO', 'Efectivo'),
+(2, 'TARJETA_CREDITO', 'Tarjeta de crédito'),
+(3, 'TARJETA_DEBITO', 'Tarjeta de débito'),
+(4, 'TRANSFERENCIA', 'Transferencia bancaria'),
+(5, 'QR', 'QR');

@@ -1,6 +1,6 @@
 <?php 
 //incluir la conexión de base de datos
-require "../config/Conexion.php";
+require_once __DIR__ . '/../config/Conexion.php';
 
 class Sucursal {
     //implementamos nuestro constructor
@@ -49,7 +49,9 @@ class Sucursal {
 
     //listar y mostrar en select
     public function select(){
-        $sql = "SELECT * FROM sucursal WHERE estado = 1";
+        $sql = 'SELECT s.idsucursal, s.nombre, e.nombre AS empresa FROM sucursal s
+                JOIN empresa e ON e.idempresa = s.idempresa WHERE s.estado = 1 AND e.estado = 1
+                ORDER BY e.nombre, s.nombre';
         return ejecutarConsulta($sql);
     }
     

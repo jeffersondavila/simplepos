@@ -1,6 +1,6 @@
 <?php
 //incluir la conexión de base de datos
-require "../config/Conexion.php";
+require_once __DIR__ . '/../config/Conexion.php';
 
 class Usuario
 {
@@ -97,7 +97,7 @@ class Usuario
         $sql = "SELECT p.idpermiso, p.nombre as permiso 
               FROM rol r 
               INNER JOIN permiso p ON r.idpermiso = p.idpermiso 
-              WHERE r.idusuario = '$idusuario'";
+              WHERE r.idusuario = '$idusuario' AND p.estado = 1";
         return ejecutarConsulta($sql);
     }
 
@@ -107,8 +107,8 @@ class Usuario
     {
         $sql = "SELECT idusuario, nombre, apellidopaterno, apellidomaterno, tipodocumento, numdocumento, telefono, correo, cargo, imagen, estado, clave
               FROM usuarios 
-              WHERE numdocumento = '$numdocumento'";
-        return ejecutarConsulta($sql);
+              WHERE numdocumento = ?";
+        return ejecutarPreparada($sql, [$numdocumento]);
     }
 
     //actualiza únicamente el hash de la contraseña (para migración legacy -> password_hash)

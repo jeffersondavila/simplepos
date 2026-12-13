@@ -1,212 +1,135 @@
 <?php
-require_once "../config/auth.php";
-require_once "../modelos/Venta.php";
+require_once __DIR__ . '/../config/auth.php';
+require_once __DIR__ . '/../config/operaciones.php';
 requireAuth();
+require_once __DIR__ . '/../modelos/Venta.php';
 
 $venta = new Venta();
+$idventa = filter_var($_POST['idventa'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 
-$idventa = isset($_POST["idventa"]) ? limpiarCadena($_POST["idventa"]) : "";
-$idcliente = isset($_POST["idcliente"]) ? limpiarCadena($_POST["idcliente"]) : "";
-$idusuario = $_SESSION["idusuario"];
-$metodopago = isset($_POST["metodopago"]) ? limpiarCadena($_POST["metodopago"]) : "";
-$totalventa = isset($_POST["totalventa"]) ? limpiarCadena($_POST["totalventa"]) : "";
-
-switch ($_GET["op"]) {
-    case 'guardaryeditar':
-        requerirPermiso('ventas');
-        verificarCsrf();
-        if (empty($idventa)) {
-            $pagos_detalle = array();
-
-            if (strpos($metodopago, '+') !== false) {
-                $metodos = explode('+', $metodopago);
-
-                foreach ($_POST['pagos_detalle'] as $index => $pago_data) {
-                    $metodo = $metodos[$index];
-                    $pago = array();
-
-                    switch (trim($metodo)) {
-                        case 'EFECTIVO':
-                            $pago['idmetodo'] = 1;
-                            $pago['monto'] = floatval($pago_data['monto']) ?: 0;
-                            $pago['efectivo_recibido'] = floatval($pago_data['efectivo_recibido']) ?: 0;
-                            $pago['efectivo_cambio'] = floatval($pago_data['efectivo_cambio']) ?: 0;
-                            break;
-                        case 'QR':
-                            $pago['idmetodo'] = 4;
-                            $pago['monto'] = floatval($pago_data['monto']) ?: 0;
-                            break;
-                        case 'TARJETA':
-                            $pago['idmetodo'] = 2;
-                            $pago['monto'] = floatval($pago_data['monto']) ?: 0;
-                            break;
-                        case 'TRANSFERENCIA':
-                            $pago['idmetodo'] = 3;
-                            $pago['monto'] = floatval($pago_data['monto']) ?: 0;
-                            break;
-                    }
-
-                    $pagos_detalle[] = $pago;
-                }
-            } else {
-                // Pago único
-                $pago = array(
-                    'idmetodo' => $metodopago === 'EFECTIVO' ? 1 : ($metodopago === 'TARJETA' ? 2 : ($metodopago === 'TRANSFERENCIA' ? 3 : 4)),
-                    'monto' => floatval($_POST['pagos_detalle'][0]['monto']) ?: 0
-                );
-
-                if ($metodopago === 'EFECTIVO') {
-                    $pago['efectivo_recibido'] = floatval($_POST['pagos_detalle'][0]['efectivo_recibido']) ?: 0;
-                    $pago['efectivo_cambio'] = floatval($_POST['pagos_detalle'][0]['efectivo_cambio']) ?: 0;
-                }
-
-                $pagos_detalle[] = $pago;
+try {
+    switch ($_GET['op'] ?? '') {
+        case 'guardaryeditar':
+            requerirPermiso('ventas');
+            verificarCsrf();
+            if ($idventa) {
+                throw new DomainException('Una venta registrada solo puede anularse.');
             }
 
-            $rspta = $venta->insertar(
-                $idcliente,
-                $idusuario,
-                $totalventa,
-                $metodopago,
-                $_POST["idproducto"],
-                $_POST["cantidad"],
-                $_POST["precioventa"],
-                $_POST["descuento"],
-                $pagos_detalle
+            echo $venta->insertar(
+                filter_var($_POST['idcliente'] ?? 0, FILTER_VALIDATE_INT) ?: 0,
+                (int) $_SESSION['idusuario'],
+                $_POST['idsucursal'] ?? null,
+                $_POST['idproducto'] ?? [],
+                $_POST['cantidad'] ?? [],
+                $_POST['precioventa'] ?? [],
+                $_POST['descuento'] ?? [],
+                $_POST['metodopago'] ?? '',
+                $_POST['pagos_detalle'] ?? []
             );
+            break;
 
-            echo $rspta === "Agotado" ? "Agotado" : (is_numeric($rspta) ? $rspta : "0");
-        }
-        break;
+        case 'anular':
+            requerirPermiso('ventas');
+            verificarCsrf();
+            $venta->anular($idventa);
+            echo 'Venta anulada correctamente';
+            break;
 
-    case 'anular':
-        requerirPermiso('ventas');
-        verificarCsrf();
-        echo $venta->anular((int) $idventa) ? "Venta anulada correctamente" : "No se pudo anular la venta";
-        break;
+        case 'mostrar':
+            requerirAlgunPermiso(['ventas', 'consultav']);
+            $registro = $venta->mostrar($idventa);
+            if ($registro) {
+                $registro['pagos'] = $venta->listarPagosVenta($idventa)->fetch_all(MYSQLI_ASSOC);
+            }
+            echo json_encode($registro);
+            break;
 
-    case 'mostrar':
-        requerirPermiso('ventas');
-        $id = (int) $idventa;
-        $rspta = $venta->mostrar($id);
-        $detalle_pagos = $venta->listarPagosVenta($id);
-        $pagos_data = array();
-        while ($pago = $detalle_pagos->fetch_object()) {
-            $pagos_data[] = $pago;
-        }
-        $rspta['pagos'] = $pagos_data;
-        echo json_encode($rspta);
-        break;
+        case 'listarDetalle':
+            requerirAlgunPermiso(['ventas', 'consultav']);
+            $id = filter_var($_GET['id'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
+            $registro = $venta->mostrar($id);
+            if (!$registro) {
+                throw new DomainException('La venta no existe.');
+            }
+            $detalle = $venta->listarDetalle($id);
 
-    case 'listarDetalle':
-        $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
-        $rspta = $venta->listarDetalle($id);
-        $total = 0;
+            echo '<thead style="background-color:#A9D0F5"><tr>
+                    <th>Opciones</th><th>Producto</th><th>Cantidad</th>
+                    <th>Precio venta</th><th>Descuento total</th><th>Subtotal</th>
+                  </tr></thead><tbody>';
+            while ($fila = $detalle->fetch_object()) {
+                echo '<tr><td></td><td>' . htmlspecialchars($fila->nombre) . '</td><td>' .
+                    htmlspecialchars($fila->cantidad) . '</td><td>' . htmlspecialchars($fila->precioventa) .
+                    '</td><td>' . htmlspecialchars($fila->descuento) . '</td><td>' .
+                    htmlspecialchars($fila->subtotal) . '</td></tr>';
+            }
+            echo '</tbody><tfoot><tr><th colspan="5">TOTAL REGISTRADO</th><th>' .
+                htmlspecialchars(PRO_MONEDA . ' ' . $registro['totalventa']) . '</th></tr></tfoot>';
+            break;
 
-        echo '<thead style="background-color:#A9D0F5">
-                <th>Opciones</th>
-                <th>Producto</th>
-                <th>Cantidad</th>
-                <th>Precio Venta</th>
-                <th>Descuento</th>
-                <th>Subtotal</th>
-              </thead>';
+        case 'listar':
+            requerirPermiso('ventas');
+            $data = [];
+            $registros = $venta->listar();
+            while ($fila = $registros->fetch_object()) {
+                $id = (int) $fila->idventa;
+                $activa = (int) $fila->estado === 1;
+                $acciones = '<button class="btn btn-warning btn-xs" onclick="mostrar(' . $id . ')"><i class="fa fa-eye"></i></button> ';
+                if ($activa) {
+                    $acciones .= '<button class="btn btn-danger btn-xs" onclick="anular(' . $id . ')"><i class="fa fa-close"></i></button> ';
+                }
+                $acciones .= '<a class="btn btn-info btn-xs" target="_blank" rel="noopener" href="../reportes/rptventas.php?id=' . $id . '"><i class="fa fa-file"></i></a>';
 
-        while ($reg = $rspta->fetch_object()) {
-            echo '<tr class="filas">
-                    <td></td>
-                    <td>' . htmlspecialchars($reg->nombre, ENT_QUOTES) . '</td>
-                    <td>' . htmlspecialchars($reg->cantidad, ENT_QUOTES) . '</td>
-                    <td>' . htmlspecialchars($reg->precioventa, ENT_QUOTES) . '</td>
-                    <td>' . htmlspecialchars($reg->descuento, ENT_QUOTES) . '</td>
-                    <td>' . htmlspecialchars($reg->subtotal, ENT_QUOTES) . '</td>
-                  </tr>';
-            $total += ($reg->precioventa * $reg->cantidad - $reg->descuento);
-        }
+                $data[] = [
+                    $acciones, $fila->fecha, htmlspecialchars($fila->cliente), htmlspecialchars($fila->usuario),
+                    htmlspecialchars($fila->metodopago ?? ''), $fila->totalventa,
+                    $activa ? '<span class="label bg-green">Aceptado</span>' : '<span class="label bg-red">Anulado</span>',
+                    htmlspecialchars($fila->sucursal ?? 'Sin registrar'),
+                ];
+            }
+            echo json_encode(['sEcho' => 1, 'iTotalRecords' => count($data), 'iTotalDisplayRecords' => count($data), 'aaData' => $data]);
+            break;
 
-        echo '<tfoot>
-                <th>TOTAL</th>
-                <th></th>
-                <th></th>
-                <th></th>
-                <th></th>
-                <th><h4 id="total">S/. ' . $total . '</h4><input type="hidden" name="totalventa" id="totalventa"></th>
-              </tfoot>';
-        break;
+        case 'selectCliente':
+            requerirAlgunPermiso(['ventas', 'consultav']);
+            require_once __DIR__ . '/../modelos/Persona.php';
+            $registros = (new Persona())->listarc();
+            while ($fila = $registros->fetch_object()) {
+                $nombre = trim($fila->nombre . ' ' . $fila->apellidopaterno . ' ' . $fila->apellidomaterno);
+                echo '<option value="' . (int) $fila->idpersona . '">' . htmlspecialchars($nombre) . '</option>';
+            }
+            break;
 
-    case 'listar':
-        requerirPermiso('ventas');
-        $rspta = $venta->listar();
-        $data = array();
+        case 'listarProductos':
+            requerirPermiso('ventas');
+            require_once __DIR__ . '/../modelos/Producto.php';
+            $sucursal = filter_var($_GET['idsucursal'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
+            $registros = (new Producto())->listarActivos($sucursal);
+            $data = [];
 
-        while ($reg = $rspta->fetch_object()) {
-            $data[] = array(
-                "0" => (($reg->estado == '1') ?
-                    '<button class="btn btn-warning btn-xs" onclick="mostrar(' . $reg->idventa . ')"><i class="fa fa-eye"></i></button>' . ' ' .
-                    '<button class="btn btn-danger btn-xs" onclick="anular(' . $reg->idventa . ')"><i class="fa fa-close"></i></button>' :
-                    '<button class="btn btn-warning btn-xs" onclick="mostrar(' . $reg->idventa . ')"><i class="fa fa-eye"></i></button>') .
-                    '<a target="_blank" href="../reportes/rptventas.php?id=' . $reg->idventa . '"> <button class="btn btn-info btn-xs"><i class="fa fa-file"></i></button></a>',
-                "1" => $reg->fecha,
-                "2" => htmlspecialchars($reg->cliente),
-                "3" => htmlspecialchars($reg->usuario),
-                "4" => htmlspecialchars($reg->metodopago),
-                "5" => $reg->totalventa,
-                "6" => ($reg->estado == '1') ? '<span class="label bg-green">Aceptado</span>' : '<span class="label bg-red">Anulado</span>'
-            );
-        }
+            while ($fila = $registros->fetch_object()) {
+                $nombre = htmlspecialchars(json_encode($fila->nombre, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8');
+                $disabled = $fila->stock <= 0 ? ' disabled title="Producto agotado"' : '';
+                $imagen = $fila->imagen ? '../files/productos/' . rawurlencode($fila->imagen) : '../public/img/default-50x50.gif';
+                $data[] = [
+                    '<button type="button" class="btn btn-warning" aria-label="Agregar producto"' . $disabled . ' onclick="agregarDetalle(' . (int) $fila->idproducto .
+                        ',' . $nombre . ',' . $fila->precioventa . ',' . (int) $fila->stock . ')"><span class="fa fa-plus"></span></button>',
+                    htmlspecialchars($fila->nombre), htmlspecialchars($fila->categoria), htmlspecialchars($fila->codigo),
+                    $fila->stock, $fila->precioventa, '<img src="' . $imagen . '" height="50" width="50" alt="">',
+                ];
+            }
+            echo json_encode(['sEcho' => 1, 'iTotalRecords' => count($data), 'iTotalDisplayRecords' => count($data), 'aaData' => $data]);
+            break;
 
-        echo json_encode(array(
-            "sEcho" => 1,
-            "iTotalRecords" => count($data),
-            "iTotalDisplayRecords" => count($data),
-            "aaData" => $data
-        ));
-        break;
-
-    case 'selectCliente':
-        require_once "../modelos/Persona.php";
-        $persona = new Persona();
-        $rspta = $persona->listarc();
-
-        while ($reg = $rspta->fetch_object()) {
-            echo '<option value=' . $reg->idpersona . '>' . htmlspecialchars($reg->nombre . ' ' . $reg->apellidopaterno . ' ' . $reg->apellidomaterno) . '</option>';
-        }
-        break;
-
-    case 'listarProductos':
-        require_once "../modelos/Producto.php";
-        $producto = new Producto();
-        $rspta = $producto->listarActivosVenta();
-        $data = array();
-
-        while ($reg = $rspta->fetch_object()) {
-            $disabled = ($reg->stock <= 0) ? 'disabled' : '';
-            $tooltip = ($reg->stock <= 0) ? 'title="Producto agotado"' : '';
-
-            $data[] = array(
-                "0" => '<button class="btn btn-warning" ' . $disabled . ' ' . $tooltip . ' onclick="agregarDetalle(' . $reg->idproducto . ',\'' . addslashes(htmlspecialchars($reg->nombre)) . '\',' . $reg->precioventa . ')">
-                        <span class="fa fa-plus"></span></button>',
-                "1" => htmlspecialchars($reg->nombre),
-                "2" => htmlspecialchars($reg->categoria),
-                "3" => htmlspecialchars($reg->codigo),
-                "4" => $reg->stock,
-                "5" => $reg->precioventa,
-                "6" => "<img src='".(!empty($reg->imagen) ? '../files/productos/'.htmlspecialchars($reg->imagen) : '../public/img/default-50x50.gif')."' height='50px' width='50px'>"
-            );
-        }
-
-        echo json_encode(array(
-            "sEcho" => 1,
-            "iTotalRecords" => count($data),
-            "iTotalDisplayRecords" => count($data),
-            "aaData" => $data
-        ));
-        break;
-
-    case 'listarMetodosPago':
-        $rspta = $venta->listarMetodosPago();
-        while ($reg = $rspta->fetch_object()) {
-            echo '<option value="' . htmlspecialchars($reg->nombre, ENT_QUOTES) . '">' . htmlspecialchars($reg->nombre) . '</option>';
-        }
-        break;
+        case 'listarMetodosPago':
+            requerirPermiso('ventas');
+            $metodos = $venta->listarMetodosPago();
+            while ($metodo = $metodos->fetch_object()) {
+                echo '<option value="' . htmlspecialchars($metodo->codigo, ENT_QUOTES) . '">' . htmlspecialchars($metodo->nombre) . '</option>';
+            }
+            break;
+    }
+} catch (Throwable $error) {
+    responderErrorOperacion($error);
 }

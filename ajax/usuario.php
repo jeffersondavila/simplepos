@@ -24,7 +24,7 @@ $direccion = isset($_POST["direccion"]) ? limpiarCadena($_POST["direccion"]) : "
 $telefono = isset($_POST["telefono"]) ? limpiarCadena($_POST["telefono"]) : "";
 $correo = isset($_POST["correo"]) ? limpiarCadena($_POST["correo"]) : "";
 $cargo = isset($_POST["cargo"]) ? limpiarCadena($_POST["cargo"]) : "";
-$clave = isset($_POST["clave"]) ? limpiarCadena($_POST["clave"]) : "";
+$clave = is_string($_POST['clave'] ?? null) ? $_POST['clave'] : '';
 $imagen = isset($_POST["imagen"]) ? limpiarCadena($_POST["imagen"]) : "";
 
 switch ($_GET["op"]) {
@@ -136,53 +136,60 @@ switch ($_GET["op"]) {
         break;
 
     case 'verificar':
-        $numdocumentoa = limpiarCadena($_POST['numdocumentoa']);
+        $numdocumentoa = is_string($_POST['numdocumentoa'] ?? null) ? trim($_POST['numdocumentoa']) : '';
         $clavea = $_POST['clavea'] ?? '';
 
         $rspta = $usuario->verificar($numdocumentoa);
         $fetch = $rspta->fetch_object();
 
-        if (isset($fetch) && $fetch->estado == 1 && verifyPassword($clavea, $fetch->clave)) {
-            // Migración: si el hash aún es SHA256 legacy, re-hasheamos con password_hash
-            if (passwordRequiereRehash($fetch->clave)) {
-                $usuario->actualizarClaveHash((int) $fetch->idusuario, hashPassword($clavea));
-            }
-
-            // Mitiga fijación de sesión: nuevo ID antes de crear la sesión autenticada
-            regenerarSesion();
-
-            $_SESSION['idusuario'] = $fetch->idusuario;
-            $_SESSION['nombre'] = $fetch->nombre;
-            $_SESSION['apellidopaterno'] = $fetch->apellidopaterno;
-            $_SESSION['apellidomaterno'] = $fetch->apellidomaterno;
-            $_SESSION['imagen'] = $fetch->imagen;
-            $_SESSION['numdocumento'] = $fetch->numdocumento;
-            $_SESSION['cargo'] = $fetch->cargo;
-            $_SESSION['estado'] = $fetch->estado;
-
-            // Generamos el token CSRF de esta sesión autenticada
-            csrfToken();
-
-            // Obtenemos los permisos
-            $marcados = $usuario->listarmarcados($fetch->idusuario);
-            $valores = array();
-
-            while ($per = $marcados->fetch_object()) {
-                array_push($valores, $per->idpermiso);
-            }
-
-            // Determinamos los accesos
-            $_SESSION['escritorio'] = in_array(PERMISO_ESCRITORIO, $valores) ? 1 : 0;
-            $_SESSION['almacen'] = in_array(PERMISO_ALMACEN, $valores) ? 1 : 0;
-            $_SESSION['compras'] = in_array(PERMISO_COMPRAS, $valores) ? 1 : 0;
-            $_SESSION['ventas'] = in_array(PERMISO_VENTAS, $valores) ? 1 : 0;
-            $_SESSION['acceso'] = in_array(PERMISO_ACCESO, $valores) ? 1 : 0;
-            $_SESSION['consultac'] = in_array(PERMISO_CONSULTAC, $valores) ? 1 : 0;
-            $_SESSION['consultav'] = in_array(PERMISO_CONSULTAV, $valores) ? 1 : 0;
-            $_SESSION['configuracion'] = in_array(PERMISO_CONFIGURACION, $valores) ? 1 : 0;
+        if (!$fetch || !is_string($clavea) || !verifyPassword($clavea, $fetch->clave)) {
+            echo 'null';
+            break;
         }
+        if ((int) $fetch->estado !== 1) {
+            echo json_encode(['estado' => '0']);
+            break;
+        }
+
+        // Migración: si el hash aún es SHA256 legacy, re-hasheamos con password_hash
+        if (passwordRequiereRehash($fetch->clave)) {
+            $usuario->actualizarClaveHash((int) $fetch->idusuario, hashPassword($clavea));
+        }
+
+        // Mitiga fijación de sesión: nuevo ID antes de crear la sesión autenticada
+        regenerarSesion();
+
+        $_SESSION['idusuario'] = $fetch->idusuario;
+        $_SESSION['nombre'] = $fetch->nombre;
+        $_SESSION['apellidopaterno'] = $fetch->apellidopaterno;
+        $_SESSION['apellidomaterno'] = $fetch->apellidomaterno;
+        $_SESSION['imagen'] = $fetch->imagen;
+        $_SESSION['numdocumento'] = $fetch->numdocumento;
+        $_SESSION['cargo'] = $fetch->cargo;
+        $_SESSION['estado'] = $fetch->estado;
+
+        // Generamos el token CSRF de esta sesión autenticada
+        csrfToken();
+
+        // Obtenemos los permisos
+        $marcados = $usuario->listarmarcados($fetch->idusuario);
+        $valores = array();
+
+        while ($per = $marcados->fetch_object()) {
+            array_push($valores, $per->idpermiso);
+        }
+
+        // Determinamos los accesos
+        $_SESSION['escritorio'] = in_array(PERMISO_ESCRITORIO, $valores) ? 1 : 0;
+        $_SESSION['almacen'] = in_array(PERMISO_ALMACEN, $valores) ? 1 : 0;
+        $_SESSION['compras'] = in_array(PERMISO_COMPRAS, $valores) ? 1 : 0;
+        $_SESSION['ventas'] = in_array(PERMISO_VENTAS, $valores) ? 1 : 0;
+        $_SESSION['acceso'] = in_array(PERMISO_ACCESO, $valores) ? 1 : 0;
+        $_SESSION['consultac'] = in_array(PERMISO_CONSULTAC, $valores) ? 1 : 0;
+        $_SESSION['consultav'] = in_array(PERMISO_CONSULTAV, $valores) ? 1 : 0;
+        $_SESSION['configuracion'] = in_array(PERMISO_CONFIGURACION, $valores) ? 1 : 0;
         // Nunca exponer el hash de contraseña en la respuesta del login
-        if (is_object($fetch)) unset($fetch->clave);
+        unset($fetch->clave);
         echo json_encode($fetch);
         break;
 

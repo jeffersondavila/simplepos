@@ -1,16 +1,20 @@
 <?php
-require_once "global.php";
+require_once __DIR__ . '/global.php';
 
 // Configurable timezone (default UTC) — set PRO_TIMEZONE in global.php
 date_default_timezone_set(defined('PRO_TIMEZONE') ? PRO_TIMEZONE : 'UTC');
 
-$conexion = new mysqli(DB_HOST, DB_USERNAME, DB_PASSWORD, DB_NAME);
-
-mysqli_query($conexion, 'SET NAMES "' . DB_ENCODE . '"');
-
-// No exponer detalles de la conexión al cliente; se registra solo en el log del servidor.
-if (mysqli_connect_errno()) {
-	error_log('SimplePOS: fallo de conexión a BD: ' . mysqli_connect_error());
+try {
+	$conexion = new mysqli(DB_HOST, DB_USERNAME, DB_PASSWORD, DB_NAME);
+	if ($conexion->connect_errno || !$conexion->set_charset(DB_ENCODE)) {
+		throw new RuntimeException($conexion->connect_error ?? $conexion->error);
+	}
+} catch (Throwable $error) {
+	error_log('SimplePOS: fallo de conexión a BD: ' . $error->getMessage());
+	if (PHP_SAPI === 'cli') {
+		fwrite(STDERR, "Error interno de base de datos\n");
+		exit(1);
+	}
 	http_response_code(500);
 	exit('Error interno de base de datos');
 }
@@ -86,5 +90,37 @@ if (!function_exists('ejecutarConsulta')) {
 		if ($resultado === false || $resultado === true) return null;
 		$fila = $resultado->fetch_assoc();
 		return $fila === null ? null : $fila;
+	}
+
+	function ejecutarTransaccion(callable $operacion)
+	{
+		global $conexion;
+		if (!$conexion->begin_transaction()) {
+			throw new RuntimeException('No se pudo iniciar la transacción');
+		}
+		try {
+			$resultado = $operacion();
+			if (!$conexion->commit()) {
+				throw new RuntimeException('No se pudo confirmar la transacción');
+			}
+			return $resultado;
+		} catch (Throwable $error) {
+			$conexion->rollback();
+			throw $error;
+		}
+	}
+
+	function guardarCambio($sql, $params = [])
+	{
+		if (ejecutarPreparada($sql, $params) !== true) {
+			throw new RuntimeException('No se pudo guardar la operación');
+		}
+	}
+
+	function insertarYObtenerId($sql, $params)
+	{
+		global $conexion;
+		guardarCambio($sql, $params);
+		return (int) $conexion->insert_id;
 	}
 }

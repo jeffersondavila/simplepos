@@ -1,134 +1,106 @@
-<?php 
-require "../config/Conexion.php";
+<?php
+require_once __DIR__ . '/Inventario.php';
+require_once __DIR__ . '/../config/Importe.php';
 
-class Compra {
-    public function __construct() {}
+class Compra
+{
+    public function insertar($idproveedor, $idusuario, $idsucursal, $idproducto, $cantidad, $preciocompra): void
+    {
+        $lineas = Inventario::leerLineas($idproducto, $cantidad);
+        if (!is_array($preciocompra) || array_keys($lineas) !== array_keys($preciocompra)) {
+            throw new DomainException('Complete el costo de todos los productos.');
+        }
 
-    public function insertar($idproveedor, $idusuario, $total, $idproducto, $cantidad, $preciocompra) {
-        // Recalcular total en servidor (no confiar en el total enviado por el cliente)
         $total = 0;
-        for ($i = 0; $i < count($idproducto); $i++) {
-            $total += (int) $cantidad[$i] * (float) $preciocompra[$i];
+        foreach ($lineas as $indice => &$linea) {
+            $precio = Importe::centavos($preciocompra[$indice]);
+            $linea['precio'] = Importe::decimal($precio);
+            $total = Importe::sumarLinea($total, $linea['cantidad'], $precio);
         }
+        unset($linea);
 
-        $sql = "INSERT INTO compra (idproveedor, idusuario, total, fechacreacion, estado)
-                VALUES ('$idproveedor', '$idusuario', '$total', NOW(), 1)";
-
-        $idcompranew = ejecutarConsulta_retornarID($sql);
-        $num_elementos = 0;
-        $sw = true;
-
-        while ($num_elementos < count($idproducto)) {
-            $idprod = (int) $idproducto[$num_elementos];
-            $cant = (int) $cantidad[$num_elementos];
-            $precio = (float) $preciocompra[$num_elementos];
-
-            // Insertar detalle de compra
-            $sql_detalle = "INSERT INTO detallecompra (idcompra, idproducto, cantidad, preciocompra, fechacreacion, estado)
-                          VALUES('$idcompranew', '$idprod', '$cant',
-                          '$precio', NOW(), 1)";
-
-            ejecutarConsulta($sql_detalle) or $sw = false;
-
-            // Actualizar stock del producto (AQUÍ ESTÁ LA ACTUALIZACIÓN)
-            $sql_update_stock = "UPDATE producto SET stock = stock + ".$cant."
-                               WHERE idproducto = ".$idprod;
-
-            ejecutarConsulta($sql_update_stock) or $sw = false;
-
-            $num_elementos++;
-        }
-        return $sw;
-    }
-
-    public function anular($idcompra) {
-        $compra = $this->mostrar($idcompra);
-        if (!$compra || $compra['estado'] !== 'Aceptado') return false;
-
-        // Primero obtenemos los detalles para revertir el stock
-        $detalles = $this->listarDetalle($idcompra);
-        $sw = true;
-
-        if($detalles) {
-            while ($reg = $detalles->fetch_object()) {
-                // Revertir el stock (restamos lo añadido)
-                $sql_revertir = "UPDATE producto SET stock = stock - ".$reg->cantidad." 
-                                WHERE idproducto = ".$reg->idproducto;
-                ejecutarConsulta($sql_revertir) or $sw = false;
+        ejecutarTransaccion(function () use ($idproveedor, $idusuario, $idsucursal, $lineas, $total) {
+            $proveedor = ejecutarPreparadaFila("SELECT idpersona FROM persona WHERE idpersona = ? AND tipopersona = 'Proveedor' AND estado = 1", [$idproveedor]);
+            if (!$proveedor) {
+                throw new DomainException('Seleccione un proveedor activo.');
             }
-        }
-        
-        // Luego anulamos la compra
-        if($sw) {
-            $sql = "UPDATE compra SET estado=0 WHERE idcompra='$idcompra'";
-            return ejecutarConsulta($sql);
-        }
-        return false;
-    }
 
-    public function activar($idcompra) {
-        $compra = $this->mostrar($idcompra);
-        if (!$compra || $compra['estado'] !== 'Anulado') return false;
+            $movimientos = Inventario::cantidadesPorProducto($lineas);
+            $productos = Inventario::bloquearProductos(array_keys($movimientos));
+            $sucursal = Inventario::sucursalProductos($productos, $idsucursal);
+            Inventario::mover($movimientos);
 
-        // Primero obtenemos los detalles para actualizar stock
-        $detalles = $this->listarDetalle($idcompra);
-        $sw = true;
-
-        if($detalles) {
-            while ($reg = $detalles->fetch_object()) {
-                // Sumar el stock nuevamente
-                $sql_actualizar = "UPDATE producto SET stock = stock + ".$reg->cantidad." 
-                                 WHERE idproducto = ".$reg->idproducto;
-                ejecutarConsulta($sql_actualizar) or $sw = false;
+            $idcompra = insertarYObtenerId(
+                'INSERT INTO compra (idproveedor, idusuario, idsucursal, total, fechacreacion, estado)
+                 VALUES (?, ?, ?, ?, NOW(), 1)',
+                [$idproveedor, $idusuario, $sucursal, Importe::decimal($total)]
+            );
+            foreach ($lineas as $linea) {
+                guardarCambio(
+                    'INSERT INTO detallecompra (idcompra, idproducto, cantidad, preciocompra, fechacreacion, estado)
+                     VALUES (?, ?, ?, ?, NOW(), 1)',
+                    [$idcompra, $linea['idproducto'], $linea['cantidad'], $linea['precio']]
+                );
             }
-        }
-        
-        // Luego activamos la compra
-        if($sw) {
-            $sql = "UPDATE compra SET estado=1 WHERE idcompra='$idcompra'";
-            return ejecutarConsulta($sql);
-        }
-        return false;
+        });
     }
 
-    public function mostrar($idcompra) {
-        $sql = "SELECT c.idcompra, DATE(c.fechacreacion) as fecha, c.idproveedor, 
-                CONCAT(p.nombre, ' ', p.apellidopaterno) as proveedor, 
-                u.idusuario, CONCAT(u.nombre, ' ', u.apellidopaterno) as usuario, 
-                c.total, 
-                CASE c.estado 
-                    WHEN 1 THEN 'Aceptado' 
-                    WHEN 0 THEN 'Anulado' 
-                END as estado 
-                FROM compra c 
-                INNER JOIN persona p ON c.idproveedor = p.idpersona 
-                INNER JOIN usuarios u ON c.idusuario = u.idusuario 
-                WHERE idcompra='$idcompra'";
-        return ejecutarConsultaSimpleFila($sql);
+    public function anular(int $idcompra): void
+    {
+        $this->cambiarEstado($idcompra, 0);
     }
 
-    public function listarDetalle($idcompra) {
-        $sql = "SELECT dc.idcompra, dc.idproducto, p.nombre, dc.cantidad, dc.preciocompra 
-                FROM detallecompra dc 
-                INNER JOIN producto p ON dc.idproducto = p.idproducto 
-                WHERE dc.idcompra='$idcompra'";
-        return ejecutarConsulta($sql);
+    public function activar(int $idcompra): void
+    {
+        $this->cambiarEstado($idcompra, 1);
     }
 
-    public function listar() {
-        $sql = "SELECT c.idcompra, DATE(c.fechacreacion) as fecha, c.idproveedor, 
-                CONCAT(p.nombre, ' ', p.apellidopaterno) as proveedor, 
-                u.idusuario, CONCAT(u.nombre, ' ', u.apellidopaterno) as usuario, 
-                c.total, 
-                CASE c.estado 
-                    WHEN 1 THEN 'Aceptado' 
-                    WHEN 0 THEN 'Anulado' 
-                END as estado 
-                FROM compra c 
-                INNER JOIN persona p ON c.idproveedor = p.idpersona 
-                INNER JOIN usuarios u ON c.idusuario = u.idusuario 
-                ORDER BY c.idcompra DESC";
-        return ejecutarConsulta($sql);
+    private function cambiarEstado(int $idcompra, int $destino): void
+    {
+        ejecutarTransaccion(function () use ($idcompra, $destino) {
+            $compra = ejecutarPreparadaFila('SELECT estado FROM compra WHERE idcompra = ? FOR UPDATE', [$idcompra]);
+            if (!$compra || (int) $compra['estado'] !== 1 - $destino) {
+                throw new DomainException('La compra no existe o su estado ya cambió.');
+            }
+
+            $detalle = ejecutarPreparada('SELECT idproducto, cantidad FROM detallecompra WHERE idcompra = ?', [$idcompra]);
+            $signo = $destino === 0 ? -1 : 1;
+            Inventario::mover(Inventario::cantidadesPorProducto($detalle->fetch_all(MYSQLI_ASSOC), $signo));
+            guardarCambio('UPDATE compra SET estado = ? WHERE idcompra = ?', [$destino, $idcompra]);
+        });
+    }
+
+    private function consultaCabecera(): string
+    {
+        return "SELECT c.idcompra, DATE(c.fechacreacion) AS fecha, c.idproveedor,
+                CONCAT_WS(' ', p.nombre, p.apellidopaterno) AS proveedor,
+                u.idusuario, CONCAT_WS(' ', u.nombre, u.apellidopaterno) AS usuario,
+                c.total, c.idsucursal, s.nombre AS sucursal,
+                CASE c.estado WHEN 1 THEN 'Aceptado' WHEN 0 THEN 'Anulado' END AS estado
+              FROM compra c
+              JOIN persona p ON p.idpersona = c.idproveedor
+              JOIN usuarios u ON u.idusuario = c.idusuario
+              LEFT JOIN sucursal s ON s.idsucursal = c.idsucursal";
+    }
+
+    public function mostrar(int $idcompra)
+    {
+        return ejecutarPreparadaFila($this->consultaCabecera() . ' WHERE c.idcompra = ?', [$idcompra]);
+    }
+
+    public function listarDetalle(int $idcompra)
+    {
+        return ejecutarPreparada(
+            'SELECT d.idcompra, d.idproducto, p.nombre, d.cantidad, d.preciocompra,
+                d.cantidad * d.preciocompra AS subtotal
+             FROM detallecompra d JOIN producto p ON p.idproducto = d.idproducto
+             WHERE d.idcompra = ? ORDER BY d.iddetallecompra',
+            [$idcompra]
+        );
+    }
+
+    public function listar()
+    {
+        return ejecutarConsulta($this->consultaCabecera() . ' ORDER BY c.idcompra DESC');
     }
 }
-?>

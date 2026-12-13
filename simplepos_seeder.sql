@@ -7,34 +7,6 @@ USE `simplepos`;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- ========================================================
--- PERMISOS
--- ========================================================
-INSERT INTO `permiso` (`idpermiso`, `nombre`, `estado`) VALUES
-(1,  'Empresa',          1),
-(2,  'Sucursal',         1),
-(3,  'Categoria',        1),
-(4,  'Producto',         1),
-(5,  'Proveedor',        1),
-(6,  'Cliente',          1),
-(7,  'Usuario',          1),
-(8,  'Permiso',          1),
-(9,  'Compra',           1),
-(10, 'Venta',            1),
-(11, 'Reporte Compras',  1),
-(12, 'Reporte Ventas',   1),
-(13, 'Traspaso',         1),
-(14, 'Escritorio',       1);
-
--- ========================================================
--- METODOS DE PAGO
--- ========================================================
-INSERT INTO `metodos_pago` (`id_metodo`, `nombre`, `estado`) VALUES
-(1, 'Efectivo',               1),
-(2, 'Tarjeta de credito',     1),
-(3, 'Tarjeta de debito',      1),
-(4, 'Transferencia bancaria', 1);
-
--- ========================================================
 -- EMPRESA
 -- ========================================================
 INSERT INTO `empresa` (`idempresa`, `nombre`, `nit`, `direccion`, `telefono`, `email`, `imagen`, `fechacreacion`, `estado`) VALUES
@@ -61,13 +33,13 @@ INSERT INTO `usuarios` (`idusuario`, `nombre`, `apellidopaterno`, `apellidomater
 
 -- Permisos: admin tiene todos
 INSERT INTO `rol` (`idpermiso`, `idusuario`) VALUES
-(1,1),(2,1),(3,1),(4,1),(5,1),(6,1),(7,1),(8,1),(9,1),(10,1),(11,1),(12,1),(13,1),(14,1),
--- vendedores: venta, cliente, escritorio
-(6,2),(10,2),(12,2),(14,2),
-(6,3),(10,3),(12,3),(14,3),
-(6,5),(10,5),(12,5),(14,5),
--- bodeguero: compra, producto, traspaso
-(4,4),(9,4),(13,4),(14,4);
+(1,1),(2,1),(3,1),(4,1),(5,1),(6,1),(7,1),(8,1),
+-- Vendedores: escritorio, ventas y consulta de ventas.
+(1,2),(4,2),(7,2),
+(1,3),(4,3),(7,3),
+(1,5),(4,5),(7,5),
+-- Bodega: escritorio, almacén y compras.
+(1,4),(2,4),(3,4);
 
 -- ========================================================
 -- CATEGORIAS

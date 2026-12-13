@@ -51,10 +51,7 @@ class EnLetras
     else
       $Signo = "";
 
-    if (intval(number_format($x, 2, '.', '')) != $x) //<- averiguar si tiene decimales 
-      $s = number_format($x, 2, '.', '');
-    else
-      $s = number_format($x, 2, '.', '');
+    $s = number_format(abs((float) $x), 2, '.', '');
 
     $Pto = strpos($s, $this->Dot);
 
@@ -191,7 +188,7 @@ class EnLetras
   {
     $Rtn = '';
     $t = '';
-    $i = '';
+    $i = 0;
     do {
       switch ($x) {
         case 0:

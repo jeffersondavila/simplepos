@@ -7,13 +7,13 @@ $consulta = new Consultas();
 
 // Determinar qué operación se está solicitando
 $op = isset($_GET["op"]) ? $_GET["op"] : "";
+$opcionesFecha = ['options' => ['regexp' => '/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/']];
+$fecha_inicio = filter_input(INPUT_GET, 'fecha_inicio', FILTER_VALIDATE_REGEXP, $opcionesFecha) ?: null;
+$fecha_fin = filter_input(INPUT_GET, 'fecha_fin', FILTER_VALIDATE_REGEXP, $opcionesFecha) ?: null;
 
 switch ($op) {
   case 'comprasfecha':
     requerirPermiso('consultac');
-    $fecha_inicio = isset($_GET["fecha_inicio"]) ? limpiarCadena($_GET["fecha_inicio"]) : "";
-    $fecha_fin = isset($_GET["fecha_fin"]) ? limpiarCadena($_GET["fecha_fin"]) : "";
-
     $rspta = $consulta->comprasfecha($fecha_inicio, $fecha_fin);
     $data = array();
 
@@ -24,7 +24,8 @@ switch ($op) {
         "2" => htmlspecialchars($reg->proveedor),
         "3" => $reg->total_compra,
         "4" => ($reg->estado == 1) ? '<span class="label bg-green">Aceptado</span>' :
-          '<span class="label bg-red">Anulado</span>'
+          '<span class="label bg-red">Anulado</span>',
+        "5" => htmlspecialchars($reg->sucursal ?? 'Sin registrar')
       );
     }
 
@@ -40,9 +41,7 @@ switch ($op) {
 
   case 'ventasfechacliente':
     requerirPermiso('consultav');
-    $fecha_inicio = isset($_GET["fecha_inicio"]) ? limpiarCadena($_GET["fecha_inicio"]) : "";
-    $fecha_fin = isset($_GET["fecha_fin"]) ? limpiarCadena($_GET["fecha_fin"]) : "";
-    $idcliente = isset($_GET["idcliente"]) ? limpiarCadena($_GET["idcliente"]) : "";
+    $idcliente = filter_var($_GET['idcliente'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 
     $rspta = $consulta->ventasfechacliente($fecha_inicio, $fecha_fin, $idcliente);
     $data = array();
@@ -57,8 +56,10 @@ switch ($op) {
         "3" => $reg->totalventa,
         "4" => ($reg->estado == 1) ? '<span class="label bg-green">Aceptado</span>' :
           '<span class="label bg-red">Anulado</span>',
-        "5" => htmlspecialchars($reg->metodopago),
-        "6" => '<a href="' . $urlTicket . '" target="_blank"><button class="btn btn-info btn-xs"><i class="fa fa-print"></i> Ver</button></a>'
+        "5" => htmlspecialchars($reg->metodopago ?? ''),
+        "6" => '<a href="' . $urlTicket . '" target="_blank" rel="noopener" class="btn btn-info btn-xs"><i class="fa fa-print"></i> Ver</a>',
+        "7" => htmlspecialchars($reg->sucursal ?? 'Sin registrar'),
+        "8" => (int) $reg->estado
       );
     }
 

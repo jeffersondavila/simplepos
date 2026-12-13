@@ -57,6 +57,7 @@ if (!isset($_SESSION['nombre'])) {
                                             <th>Estado</th>
                                             <th>Método de Pago</th>
                                             <th>Opciones</th>
+                                            <th>Sucursal</th>
                                         </thead>
                                         <tbody>
                                         </tbody>
@@ -68,6 +69,7 @@ if (!isset($_SESSION['nombre'])) {
                                             <th>Estado</th>
                                             <th>Método de Pago</th>
                                             <th>Opciones</th>
+                                            <th>Sucursal</th>
                                         </tfoot>
                                     </table>
                                 </div>

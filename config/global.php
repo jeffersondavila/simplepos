@@ -18,3 +18,4 @@ define("DB_PASSWORD", $_ENV['DB_PASSWORD'] ?? '');
 define("DB_ENCODE",   $_ENV['DB_ENCODE']   ?? 'utf8');
 define("PRO_NOMBRE",  $_ENV['PRO_NOMBRE']  ?? 'SimplePOS');
 define("PRO_TIMEZONE",$_ENV['PRO_TIMEZONE']?? 'UTC');
+define('PRO_MONEDA', $_ENV['PRO_MONEDA'] ?? 'Bs.');

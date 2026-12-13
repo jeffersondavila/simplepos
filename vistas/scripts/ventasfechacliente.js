@@ -5,7 +5,7 @@ function init() {
     listar();
     // Cargamos los clientes en el select
     $.post("../ajax/venta.php?op=selectCliente", function (r) {
-        $("#idcliente").html(r);
+        $("#idcliente").html(r).prepend(new Option('Todos los clientes', '')).val('');
         $('#idcliente').selectpicker('refresh');
     });
 
@@ -194,37 +194,14 @@ function listar() {
                 "sPrevious": "Anterior"
             }
         },
-        "footerCallback": function (row, data, start, end, display) {
-            var api = this.api(), data;
-
-            // Convertir a número si es necesario
-            var intVal = function (i) {
-                return typeof i === 'string' ?
-                    i.replace(/[\$,]/g, '') * 1 :
-                    typeof i === 'number' ?
-                        i : 0;
-            };
-
-            // Total de todas las páginas
-            var total = api
-                .column(3)
-                .data()
-                .reduce(function (a, b) {
-                    return intVal(a) + intVal(b);
-                }, 0);
-
-            // Total de la página actual
-            var pageTotal = api
-                .column(3, { page: 'current' })
-                .data()
-                .reduce(function (a, b) {
-                    return intVal(a) + intVal(b);
-                }, 0);
-
-            // Actualizar el pie de página
-            $(api.column(3).footer()).html(
-                'Bs. ' + pageTotal.toFixed(2) + ' (Bs. ' + total.toFixed(2) + ' total)'
-            );
+        "footerCallback": function () {
+            const api = this.api();
+            const sumarAceptadas = filas => filas.toArray().reduce((total, fila) => {
+                return Number(fila[8]) === 1 ? total + Math.round(Number(fila[3]) * 100) : total;
+            }, 0);
+            const pagina = sumarAceptadas(api.rows({page: 'current'}).data());
+            const total = sumarAceptadas(api.rows({search: 'applied'}).data());
+            $(api.column(3).footer()).text(operaciones.importe(pagina) + ' (' + operaciones.importe(total) + ' aceptadas)');
         }
     }).DataTable();
 }

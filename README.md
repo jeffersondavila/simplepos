@@ -53,10 +53,10 @@ Comprobante generado automáticamente al cerrar una venta, listo para imprimir o
 
 ## Características
 
-- **Ventas:** Registro con múltiples productos, descuentos por ítem y múltiples métodos de pago por transacción.
-- **Compras:** Órdenes de compra a proveedores con actualización automática de stock.
+- **Ventas:** Registro por sucursal con descuentos unitarios y pagos aplicados al mismo total que figura en el ticket.
+- **Compras:** Ingreso por sucursal con costo por renglón y actualización inmediata del stock.
 - **Inventario:** Control de stock por sucursal con alertas de bajo stock (≤ 10 unidades).
-- **Traspasos:** Transferencia de stock entre sucursales.
+- **Traspasos:** Solicitudes con origen y destino. Al completarlas, se descuenta el origen y se abona el destino en una sola transacción.
 - **Clientes y Proveedores:** Administración unificada de personas.
 - **Usuarios y Permisos:** Roles con control de acceso por módulo.
 - **Reportes PDF:** Ventas por rango de fechas, inventario y tickets de venta.
@@ -80,7 +80,7 @@ Comprobante generado automáticamente al cerrar una venta, listo para imprimir o
 
 ## Requisitos
 
-- XAMPP / LAMPP con PHP y MySQL habilitados
+- XAMPP / LAMPP con PHP, MySQLi (`mysqlnd`), `mbstring` y MySQL o MariaDB habilitados
 - PHP 7.4 o superior
 - MySQL 5.7 o superior
 
@@ -94,11 +94,10 @@ Comprobante generado automáticamente al cerrar una venta, listo para imprimir o
 git clone https://github.com/WorkTeam01/SimplePOS.git /opt/lampp/htdocs/SimplePOS
 ```
 
-**2. Importar la base de datos**
+**2. Importar la estructura y los catálogos básicos**
 
 ```bash
-mysql -u root -p -e "CREATE DATABASE simplepos CHARACTER SET utf8 COLLATE utf8_general_ci;"
-mysql -u root -p simplepos < simplepos.sql
+mysql -u root -p < simplepos.sql
 ```
 
 **3. Configurar la conexión**
@@ -115,28 +114,52 @@ DB_NAME=simplepos
 DB_USERNAME=root
 DB_PASSWORD=
 PRO_TIMEZONE=UTC
+PRO_MONEDA=Bs.
 ```
 
-**4. Iniciar el servidor**
+**4. Crear el primer usuario o cargar la demostración**
+
+Para una instalación nueva con datos propios, ejecute el siguiente comando desde la raíz. Escriba la contraseña cuando el comando la solicite.
+
+```bash
+php scripts/crear-admin.php MI-DOCUMENTO
+```
+
+Para una instalación de demostración, importe el seeder en la base recién creada antes de crear usuarios o datos propios.
+
+```bash
+mysql -u root -p simplepos < simplepos_seeder.sql
+```
+
+La cuenta de administrador de la demostración usa el documento `01234567-8` y la contraseña `admin`.
+
+**5. Iniciar el servidor**
 
 ```bash
 sudo /opt/lampp/lampp start
 ```
 
-**5. Acceder al sistema**
+**6. Acceder al sistema**
 
 ```
 http://localhost/SimplePOS/
 ```
 
-**Credenciales por defecto:**
+---
 
-| Campo                  | Valor      |
-| ---------------------- | ---------- |
-| Usuario (N° documento) | `admin`    |
-| Contraseña             | `admin123` |
+## Actualizar una base existente
 
-> ⚠️ Cambia la contraseña del admin después del primer inicio de sesión.
+Durante una ventana sin operaciones y con una copia de la base, configure `.env` para la instalación que está actualizando y ejecute lo siguiente desde la raíz del proyecto. El comando admite reejecución.
+
+```bash
+php migraciones/001_integridad_operativa.php
+```
+
+La migración agrega las sucursales a compras, ventas y traspasos, identifica los medios de pago por código y corrige las asignaciones si detecta el catálogo de permisos de la demostración anterior. Los usuarios deben volver a iniciar sesión para cargar sus permisos actuales.
+
+Las ventas históricas conservan el total, el detalle y los pagos originales. El ticket identifica las diferencias si los registros de una venta antigua no cuadran. Los traspasos históricos completados conservan su estado y sus saldos. Para completar una solicitud antigua pendiente con un solo origen, seleccione su destino en el listado.
+
+En una operación nueva, ventas y compras se registran en una sola sucursal. Los traspasos buscan el mismo código de artículo en el destino y crean su ficha cuando hace falta. Si el código está duplicado dentro de una sucursal, el traspaso se detiene sin mover unidades. El historial de ajustes de stock del catálogo registra quién cambió el saldo, cuándo y en qué sucursal.
 
 ---
 

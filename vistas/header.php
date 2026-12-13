@@ -1,5 +1,6 @@
 <?php
 require_once "../config/auth.php";
+require_once "../config/global.php";
 iniciarSesionSegura();
 
 // Obtener el nombre del archivo actual

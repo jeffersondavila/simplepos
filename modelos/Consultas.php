@@ -1,6 +1,6 @@
 <?php
 //incluir la conexion de base de datos
-require "../config/Conexion.php";
+require_once __DIR__ . '/../config/Conexion.php';
 class Consultas
 {
 
@@ -10,33 +10,36 @@ class Consultas
     //listar compras por fecha
     public function comprasfecha($fecha_inicio, $fecha_fin)
     {
-        $sql = "SELECT DATE(c.fechacreacion) as fecha, u.nombre as usuario, 
-                CONCAT(p.nombre, ' ', p.apellidopaterno, ' ', p.apellidomaterno) as proveedor, 
-                c.total as total_compra, c.estado 
+        $sql = "SELECT DATE(c.fechacreacion) AS fecha, u.nombre AS usuario,
+                CONCAT_WS(' ', p.nombre, p.apellidopaterno, p.apellidomaterno) AS proveedor,
+                c.total AS total_compra, c.estado, s.nombre AS sucursal
                 FROM compra c 
                 INNER JOIN persona p ON c.idproveedor = p.idpersona 
                 INNER JOIN usuarios u ON c.idusuario = u.idusuario 
-                WHERE DATE(c.fechacreacion) >= '$fecha_inicio' 
-                AND DATE(c.fechacreacion) <= '$fecha_fin'";
-        return ejecutarConsulta($sql);
+                LEFT JOIN sucursal s ON s.idsucursal = c.idsucursal
+                WHERE c.fechacreacion >= ? AND c.fechacreacion < DATE_ADD(?, INTERVAL 1 DAY)";
+        return ejecutarPreparada($sql, [$fecha_inicio, $fecha_fin]);
     }
 
     //listar ventas por fecha y cliente
     // Implementar un método para listar las ventas por fecha y cliente
     public function ventasfechacliente($fecha_inicio, $fecha_fin, $idcliente)
     {
-        $sql = "SELECT v.idventa, DATE(v.fechacreacion) as fecha, u.nombre as usuario, p.nombre as cliente, 
-                        v.totalventa, v.estado, v.metodopago 
+        $sql = "SELECT v.idventa, DATE(v.fechacreacion) AS fecha, u.nombre AS usuario, p.nombre AS cliente,
+                        v.totalventa, v.estado, v.metodopago, s.nombre AS sucursal
                 FROM venta v 
                 INNER JOIN usuarios u ON v.idusuario=u.idusuario 
                 INNER JOIN persona p ON v.idcliente=p.idpersona 
-                WHERE DATE(v.fechacreacion) >= '$fecha_inicio' AND DATE(v.fechacreacion) <= '$fecha_fin'";
+                LEFT JOIN sucursal s ON s.idsucursal = v.idsucursal
+                WHERE v.fechacreacion >= ? AND v.fechacreacion < DATE_ADD(?, INTERVAL 1 DAY)";
 
-        if ($idcliente != "") {
-            $sql .= " AND v.idcliente = '$idcliente'";
+        $params = [$fecha_inicio, $fecha_fin];
+        if ($idcliente > 0) {
+            $sql .= ' AND v.idcliente = ?';
+            $params[] = $idcliente;
         }
 
-        return ejecutarConsulta($sql);
+        return ejecutarPreparada($sql, $params);
     }
 
     //total de compras hoy

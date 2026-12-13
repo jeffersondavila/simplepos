@@ -1,260 +1,104 @@
 <?php
-ob_start();
-if (strlen(session_id()) < 1)
-    session_start();
+require_once __DIR__ . '/comprobante.php';
+$comprobante = cargarComprobanteVenta();
+$venta = $comprobante['venta'];
+$anulada = (int) $venta['estado'] === 0;
 
-if (!isset($_SESSION['nombre'])) {
-    exit("Debe ingresar al sistema correctamente para visualizar el reporte");
+function textoTicketHtml($valor): string
+{
+    return htmlspecialchars((string) $valor, ENT_QUOTES, 'UTF-8');
 }
-
-if ($_SESSION['ventas'] != 1) {
-    exit("No tiene permiso para visualizar el reporte");
-}
-
-require_once "../modelos/Venta.php";
-require_once "../modelos/Empresa.php";
-
-$venta = new Venta();
-$empresa = new Empresa();
-
-// Obtener ID de venta (siempre entero para evitar inyección SQL)
-$idventa = isset($_GET["id"]) ? (int) $_GET["id"] : exit("ID de venta no especificado");
-
-// 1. Obtener datos de la venta
-$datosVenta = $venta->ventacabecera($idventa);
-if (!$datosVenta || $datosVenta->num_rows == 0) {
-    exit("No se encontró la venta especificada");
-}
-$venta_data = $datosVenta->fetch_object();
-
-// 2. Obtener detalles de la venta
-$detallesVenta = $venta->ventadetalles($idventa);
-if (!$detallesVenta) {
-    exit("Error al obtener los detalles de la venta");
-}
-
-// 3. Obtener datos de la empresa
-$datosEmpresa = $empresa->mostrar(1); // ID de empresa = 1
-if (!$datosEmpresa) {
-    exit("Error al obtener datos de la empresa");
-}
-
-// Calcular totales
-$cantidad_total = 0;
-$subtotal = 0;
 ?>
 <!DOCTYPE html>
-<html>
-
+<html lang="es">
 <head>
-    <meta http-equiv="content-type" content="text/html; charset=utf-8" />
-    <title>Comprobante de Venta <?php echo isset($venta_data->serie_comprobante) ? $venta_data->serie_comprobante . "-" . $venta_data->num_comprobante : ''; ?></title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recibo de venta #<?= (int) $venta['idventa'] ?></title>
     <style>
-        @page {
-            size: auto;
-            margin: 0mm;
-        }
-
-        body {
-            font-family: 'Arial', sans-serif;
-            font-size: 12px;
-            margin: 0;
-            padding: 5px;
-            width: 80mm;
-        }
-
-        .ticket {
-            width: 100%;
-            max-width: 80mm;
-            margin: 0 auto;
-            padding: 10px;
-            border: 1px solid #eee;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 10px;
-            padding-bottom: 10px;
-            border-bottom: 1px dashed #000;
-        }
-
-        .logo {
-            font-size: 16px;
-            font-weight: bold;
-            margin-bottom: 5px;
-            text-transform: uppercase;
-        }
-
-        .titulo {
-            font-size: 14px;
-            font-weight: bold;
-            margin: 10px 0;
-            text-align: center;
-        }
-
-        .info-venta table {
-            width: 100%;
-            margin-bottom: 10px;
-        }
-
-        .detalle-productos {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 10px;
-        }
-
-        .detalle-productos th {
-            border-bottom: 1px solid #000;
-            text-align: left;
-            padding: 3px 0;
-        }
-
-        .detalle-productos td {
-            padding: 3px 0;
-            vertical-align: top;
-        }
-
-        .totales {
-            border-top: 1px dashed #000;
-            padding-top: 10px;
-            margin-top: 10px;
-            font-weight: bold;
-        }
-
-        .footer {
-            text-align: center;
-            margin-top: 15px;
-            font-size: 10px;
-            border-top: 1px dashed #000;
-            padding-top: 10px;
-        }
-
-        .text-right {
-            text-align: right;
-        }
-
-        .text-center {
-            text-align: center;
-        }
-
-        .text-bold {
-            font-weight: bold;
-        }
+        @page { size: auto; margin: 4mm; }
+        body { width: min(72mm, 95%); margin: 10px auto; font: 13px Arial, sans-serif; color: #151515; }
+        header, footer { text-align: center; }
+        h1 { margin: 0 0 8px; font-size: 16px; }
+        h2 { margin: 10px 0 4px; font-size: 13px; }
+        p { margin: 4px 0; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 4px 0; text-align: left; vertical-align: top; }
+        td:last-child, th:last-child { text-align: right; white-space: nowrap; }
+        thead, tfoot { border-block: 1px solid #888; }
+        small { color: #444; }
+        footer { margin-top: 12px; }
+        @media print { button { display: none; } }
     </style>
 </head>
+<body>
+<header>
+    <h1>Recibo #<?= (int) $venta['idventa'] ?></h1>
+    <p><strong><?= textoTicketHtml($venta['empresa'] ?? PRO_NOMBRE) ?></strong></p>
+    <p><?= textoTicketHtml($venta['sucursal'] ?? 'Sucursal sin registrar') ?></p>
+    <?php foreach (['NIT' => 'nit', 'Dirección' => 'direccion', 'Tel.' => 'telefono'] as $etiqueta => $campo): ?>
+        <?php if ($venta[$campo]): ?><p><?= textoTicketHtml($etiqueta . ' ' . $venta[$campo]) ?></p><?php endif; ?>
+    <?php endforeach; ?>
+    <?php if ($anulada): ?><p><strong>VENTA ANULADA</strong></p><?php endif; ?>
+</header>
 
-<body onload="window.print(); setTimeout(window.close, 100);">
-    <div class="ticket">
-        <!-- Encabezado con datos de la empresa -->
-        <div class="header">
-            <div class="logo"><?php echo strtoupper($datosEmpresa['nombre']); ?></div>
-            <div><?php echo "RUC: " . $datosEmpresa['nit']; ?></div>
-            <div><?php echo $datosEmpresa['direccion']; ?></div>
-            <div><?php echo "Tel: " . $datosEmpresa['telefono']; ?></div>
-            <div><?php echo "Email: " . $datosEmpresa['email']; ?></div>
-        </div>
+<p><?= textoTicketHtml($comprobante['fecha']) ?></p>
+<p>Cliente <?= textoTicketHtml($venta['cliente']) ?></p>
+<p>Vendedor <?= textoTicketHtml($venta['usuario']) ?></p>
+<table>
+    <thead><tr><th>Producto</th><th>Importe</th></tr></thead>
+    <tbody>
+        <?php foreach ($comprobante['detalles'] as $detalle): ?>
+            <tr>
+                <td><?= textoTicketHtml($detalle['nombre']) ?><br>
+                    <small><?= textoTicketHtml($detalle['cantidad'] . ' x ' . importeComprobante($detalle['precioventa'])) ?></small></td>
+                <td><?= textoTicketHtml(importeComprobante($detalle['subtotal'])) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        <tr><td>Subtotal bruto</td><td><?= textoTicketHtml(importeComprobante($comprobante['bruto'])) ?></td></tr>
+        <?php if ($comprobante['descuento'] != 0): ?>
+            <tr><td>Descuentos</td><td><?= textoTicketHtml(importeComprobante(-$comprobante['descuento'])) ?></td></tr>
+        <?php endif; ?>
+        <?php if ($comprobante['ajuste'] != 0): ?>
+            <tr><td>Ajuste histórico</td><td><?= textoTicketHtml(importeComprobante($comprobante['ajuste'])) ?></td></tr>
+        <?php endif; ?>
+    </tbody>
+    <tfoot>
+        <tr><th>Total registrado</th><th><?= textoTicketHtml(importeComprobante($venta['totalventa'])) ?></th></tr>
+    </tfoot>
+</table>
 
-        <div class="titulo">COMPROBANTE DE VENTA</div>
+<?php if ($comprobante['pagos']): ?>
+    <h2><?= $anulada ? 'Pagos anulados' : 'Pagos aplicados' ?></h2>
+    <?php if (!$venta['idsucursal'] && $venta['metodopago']): ?>
+        <p>Método declarado en la venta <?= textoTicketHtml($venta['metodopago']) ?></p>
+    <?php endif; ?>
+    <table>
+        <?php foreach ($comprobante['pagos'] as $pago): ?>
+            <tr>
+                <td><?= textoTicketHtml($pago['metodo_nombre']) ?></td>
+                <td><?= textoTicketHtml(importeComprobante($pago['monto'])) ?></td>
+            </tr>
+            <?php if ($pago['efectivo_recibido'] !== null): ?>
+                <tr><td>Efectivo recibido</td><td><?= textoTicketHtml(importeComprobante($pago['efectivo_recibido'])) ?></td></tr>
+                <tr><td>Cambio</td><td><?= textoTicketHtml(importeComprobante($pago['efectivo_cambio'] ?? 0)) ?></td></tr>
+            <?php endif; ?>
+        <?php endforeach; ?>
+        <?php if (!$anulada): ?>
+            <tr><th>Total pagado</th><th><?= textoTicketHtml(importeComprobante($comprobante['pagado'])) ?></th></tr>
+            <?php if ($comprobante['diferencia'] != 0): ?>
+                <tr><td>Diferencia de cobro</td><td><?= textoTicketHtml(importeComprobante($comprobante['diferencia'])) ?></td></tr>
+            <?php endif; ?>
+        <?php endif; ?>
+    </table>
+<?php else: ?>
+    <p>Sin desglose de pagos registrado.</p>
+    <?php if ($venta['metodopago']): ?><p>Método registrado <?= textoTicketHtml($venta['metodopago']) ?></p><?php endif; ?>
+<?php endif; ?>
 
-        <!-- Información de la venta -->
-        <div class="info-venta">
-            <table>
-                <tr>
-                    <td width="30%"><strong>Fecha:</strong></td>
-                    <td><?php echo isset($venta_data->fechacreacion) ? date('d/m/Y H:i:s', strtotime($venta_data->fechacreacion)) : date('d/m/Y H:i:s'); ?></td>
-                </tr>
-                <tr>
-                    <td><strong>Cliente:</strong></td>
-                    <td><?php echo isset($venta_data->cliente) ? htmlspecialchars($venta_data->cliente) : 'NO ESPECIFICADO'; ?></td>
-                </tr>
-                <tr>
-                    <td><strong><?php echo isset($venta_data->tipo_documento) ? $venta_data->tipo_documento : 'DOC'; ?>:</strong></td>
-                    <td><?php echo isset($venta_data->numdocumento) ? $venta_data->numdocumento : '00000000'; ?></td>
-                </tr>
-                <?php if (isset($venta_data->serie_comprobante) && isset($venta_data->num_comprobante)): ?>
-                    <tr>
-                        <td><strong>Comprobante:</strong></td>
-                        <td><?php echo $venta_data->serie_comprobante . "-" . $venta_data->num_comprobante; ?></td>
-                    </tr>
-                <?php endif; ?>
-                <tr>
-                    <td><strong>Método Pago:</strong></td>
-                    <td><?php echo isset($venta_data->metodopago) ? strtoupper($venta_data->metodopago) : 'EFECTIVO'; ?></td>
-                </tr>
-            </table>
-        </div>
-
-        <!-- Detalle de productos -->
-        <table class="detalle-productos">
-            <thead>
-                <tr>
-                    <th width="15%">Cant</th>
-                    <th width="45%">Descripción</th>
-                    <th width="20%" class="text-right">P.Unit.</th>
-                    <th width="20%" class="text-right">Importe</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php
-                if ($detallesVenta->num_rows > 0) {
-                    while ($producto = $detallesVenta->fetch_object()):
-                        $cantidad_total += $producto->cantidad;
-                        $subtotal += ($producto->precioventa * $producto->cantidad) - (isset($producto->descuento) ? $producto->descuento : 0);
-                ?>
-                        <tr>
-                            <td><?php echo $producto->cantidad; ?></td>
-                            <td><?php echo isset($producto->producto) ? htmlspecialchars($producto->producto) : 'Producto no especificado'; ?></td>
-                            <td class="text-right">S/. <?php echo number_format($producto->precioventa, 2); ?></td>
-                            <td class="text-right">S/. <?php echo number_format(($producto->precioventa * $producto->cantidad) - (isset($producto->descuento) ? $producto->descuento : 0), 2); ?></td>
-                        </tr>
-                <?php
-                    endwhile;
-                } else {
-                    echo '<tr><td colspan="4" class="text-center">No hay productos en esta venta</td></tr>';
-                }
-                ?>
-            </tbody>
-        </table>
-
-        <!-- Totales -->
-        <div class="totales">
-            <table width="100%">
-                <tr>
-                    <td width="60%"><strong>Subtotal:</strong></td>
-                    <td width="40%" class="text-right">S/. <?php echo number_format($subtotal, 2); ?></td>
-                </tr>
-                <tr>
-                    <td><strong>IGV (18%):</strong></td>
-                    <td class="text-right">S/. <?php echo number_format($subtotal * 0.18, 2); ?></td>
-                </tr>
-                <tr>
-                    <td class="text-bold">TOTAL:</td>
-                    <td class="text-right text-bold">S/. <?php echo isset($venta_data->totalventa) ? number_format($venta_data->totalventa, 2) : number_format($subtotal * 1.18, 2); ?></td>
-                </tr>
-                <?php if (isset($venta_data->pagorecibido)): ?>
-                    <tr>
-                        <td><strong>Pago Recibido:</strong></td>
-                        <td class="text-right">S/. <?php echo number_format($venta_data->pagorecibido, 2); ?></td>
-                    </tr>
-                    <tr>
-                        <td><strong>Cambio:</strong></td>
-                        <td class="text-right">S/. <?php echo number_format($venta_data->cambio, 2); ?></td>
-                    </tr>
-                <?php endif; ?>
-            </table>
-        </div>
-
-        <!-- Pie de página -->
-        <div class="footer">
-            <div>Artículos vendidos: <?php echo $cantidad_total; ?></div>
-            <div style="margin: 5px 0;">¡Gracias por su compra!</div>
-            <div><?php echo $datosEmpresa['nombre']; ?></div>
-            <div>Fecha impresión: <?php echo date('d/m/Y H:i:s'); ?></div>
-        </div>
-    </div>
+<footer>
+    <p>RECIBO SIN VALOR FISCAL</p>
+    <button type="button" onclick="window.print()">Imprimir</button>
+</footer>
 </body>
-
 </html>
-<?php
-ob_end_flush();
-?>

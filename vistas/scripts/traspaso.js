@@ -1,54 +1,57 @@
-var tabla;
+let tabla;
+let tablaProductos;
+let guardando = false;
 
-// Función que se ejecuta al inicio
 function init() {
     mostrarform(false);
     listar();
 
-    $("#formulario").on("submit", function (e) {
-        guardaryeditar(e);
+    $('#formulario').on('submit', guardarTraspaso);
+    $('#idsucursal_origen, #idsucursal_destino').on('change', actualizarFormulario);
+    $('#btnAgregarProducto').on('click', function () {
+        if (!$('#idsucursal_origen').val()) return;
+        $('#myModal').modal('show');
+        listarProductos();
     });
+
+    operaciones.sucursales().done(function (opciones) {
+        $('#idsucursal_origen, #idsucursal_destino').html(opciones).selectpicker('refresh');
+        actualizarFormulario();
+    }).fail(peticion => operaciones.avisarError(peticion));
 }
 
-// Función para limpiar el formulario
-function limpiar() {
-    $("#idtraspaso").val("");
-    $("#motivo").val("");
-    $("#observaciones").val("");
-    $("#btnGuardar").prop("disabled", false);
-
-    // Limpiar tabla de detalles
-    $("#detalles tbody").empty();
+function mostrarform(visible) {
+    $('#formulario')[0].reset();
+    $('#detalles tbody').empty();
+    $('#idsucursal_origen, #idsucursal_destino').val('').selectpicker('refresh');
+    $('#listadoregistros, #btnagregar').toggle(!visible);
+    $('#formularioregistros').toggle(visible);
+    actualizarFormulario();
 }
 
-// Función mostrar formulario
-function mostrarform(flag) {
-    limpiar();
-    if (flag) {
-        $("#listadoregistros").hide();
-        $("#formularioregistros").show();
-        $("#btnGuardar").prop("disabled", false);
-        $("#btnagregar").hide();
-    } else {
-        $("#listadoregistros").show();
-        $("#formularioregistros").hide();
-        $("#btnagregar").show();
-    }
-}
-
-// Función cancelar form
 function cancelarform() {
-    limpiar();
-    mostrarform(false);
+    if (!guardando) mostrarform(false);
 }
 
-// Función listar traspasos
+function actualizarFormulario() {
+    const origen = $('#idsucursal_origen').val();
+    const destino = $('#idsucursal_destino');
+    if (origen && origen === destino.val()) destino.val('');
+    destino.find('option').each(function () { this.disabled = this.value && this.value === origen; });
+    destino.selectpicker('refresh');
+
+    const hayProductos = $('#detalles tbody tr').length > 0;
+    $('#idsucursal_origen').prop('disabled', hayProductos).selectpicker('refresh');
+    $('#btnAgregarProducto').prop('disabled', guardando || !origen || !destino.val());
+    $('#btnGuardar').prop('disabled', guardando || !origen || !destino.val() || !hayProductos);
+}
+
 function listar() {
     tabla = $('#tbllistado').dataTable({
         "responsive": true,
         "autoWidth": false,
         "aProcessing": true,
-        "aServerSide": true,
+        "aServerSide": false,
         dom: 'Bfrtip',
         buttons: [{
             extend: 'collection',
@@ -179,221 +182,162 @@ function listar() {
             { "data": "fecha_solicitud" },
             { "data": "motivo" },
             { "data": "usuario" },
+            { "data": "origen" },
+            { "data": "destino" },
             { "data": "estado" }
         ]
     }).DataTable();
 }
 
-// Función para guardar o editar
-function guardaryeditar(e) {
-    e.preventDefault();
-    $("#btnGuardar").prop("disabled", true);
-    var formData = new FormData($("#formulario")[0]);
+
+function guardarTraspaso(evento) {
+    evento.preventDefault();
+    if (guardando || !$('#detalles tbody tr').length) return;
+    const datos = new FormData(this);
+    datos.set('idsucursal_origen', $('#idsucursal_origen').val());
+    guardando = true;
+    actualizarFormulario();
 
     $.ajax({
-        url: "../ajax/traspaso.php?op=guardaryeditar",
-        type: "POST",
-        data: formData,
+        url: '../ajax/traspaso.php?op=guardaryeditar',
+        type: 'POST',
+        data: datos,
         contentType: false,
         processData: false,
-        success: function (datos) {
-            bootbox.alert(datos);
-            mostrarform(false);
-            listar();
-        },
-        error: function (error) {
-            console.error("Error al guardar:", error);
-            $("#btnGuardar").prop("disabled", false);
-            bootbox.alert("Error al guardar el traspaso. Intente nuevamente.");
-        }
+    }).done(function (mensaje) {
+        operaciones.avisar(mensaje);
+        mostrarform(false);
+        tabla.ajax.reload(null, false);
+    }).fail(peticion => operaciones.avisarError(peticion)).always(function () {
+        guardando = false;
+        actualizarFormulario();
     });
 }
 
-// Función para mostrar los datos de un traspaso
 function mostrar(idtraspaso) {
-    $.post("../ajax/traspaso.php?op=mostrar", { idtraspaso: idtraspaso }, function (data) {
-        try {
-            data = JSON.parse(data);
+    const cabecera = $.post('../ajax/traspaso.php?op=mostrar', {idtraspaso}, null, 'json');
+    const detalle = $.post('../ajax/traspaso.php?op=listarDetalle', {idtraspaso}, null, 'json');
+    $.when(cabecera, detalle).done(function (cabeceraRespuesta, detalleRespuesta) {
+        const movimiento = cabeceraRespuesta[0];
+        if (!movimiento) return;
+        const info = $('#traspaso_info').empty();
+        const valores = [
+            ['Solicitante', movimiento.usuario], ['Fecha de solicitud', movimiento.fecha_solicitud],
+            ['Origen', movimiento.origen], ['Destino', movimiento.destino], ['Motivo', movimiento.motivo],
+            ['Estado', movimiento.estado], ['Observaciones', movimiento.observaciones],
+            ['Fecha de finalización', movimiento.fecha_completado],
+        ];
+        valores.forEach(function ([etiqueta, valor]) {
+            $('<div>').addClass('col-sm-6').append($('<strong>').text(etiqueta + ' ')).append(document.createTextNode(valor || '—')).appendTo(info);
+        });
 
-            // Mostrar datos del traspaso en el modal
-            var estado_clase = '';
-            if (data.estado == 'Pendiente') estado_clase = 'label-warning';
-            else if (data.estado == 'Completado') estado_clase = 'label-success';
-            else estado_clase = 'label-danger';
-
-            var html = '<div class="row">' +
-                '<div class="col-md-6"><strong>Solicitado por:</strong> ' + data.usuario + '</div>' +
-                '<div class="col-md-6"><strong>Fecha solicitud:</strong> ' + data.fecha_solicitud + '</div>' +
-                '</div><div class="row">' +
-                '<div class="col-md-6"><strong>Motivo:</strong> ' + data.motivo + '</div>' +
-                '<div class="col-md-6"><strong>Estado:</strong> <span class="label ' + estado_clase + '">' + data.estado + '</span></div>' +
-                '</div>';
-
-            if (data.observaciones) {
-                html += '<div class="row">' +
-                    '<div class="col-md-12"><strong>Observaciones:</strong> ' + data.observaciones + '</div>' +
-                    '</div>';
-            }
-
-            if (data.fecha_completado) {
-                html += '<div class="row">' +
-                    '<div class="col-md-12"><strong>Fecha de completado:</strong> ' + data.fecha_completado + '</div>' +
-                    '</div>';
-            }
-
-            $("#traspaso_info").html(html);
-
-            // Cargar los detalles del traspaso
-            $.post("../ajax/traspaso.php?op=listarDetalle", { idtraspaso: idtraspaso }, function (r) {
-                try {
-                    r = JSON.parse(r);
-
-                    $("#tbldetalles tbody").empty();
-                    if (r.aaData && r.aaData.length > 0) {
-                        r.aaData.forEach(function (item) {
-                            var estado_clase = '';
-                            if (item.estado == 'Pendiente') estado_clase = 'label-warning';
-                            else if (item.estado == 'Completado') estado_clase = 'label-success';
-                            else estado_clase = 'label-danger';
-
-                            var row = '<tr>' +
-                                '<td>' + item.producto + '</td>' +
-                                '<td>' + item.codigo + '</td>' +
-                                '<td>' + item.stock_actual + '</td>' +
-                                '<td>' + item.cantidad + '</td>' +
-                                '<td><span class="label ' + estado_clase + '">' + item.estado + '</span></td>' +
-                                '</tr>';
-
-                            $("#tbldetalles tbody").append(row);
-                        });
-                    } else {
-                        $("#tbldetalles tbody").append('<tr><td colspan="5" class="text-center">No hay detalles disponibles</td></tr>');
-                    }
-                } catch (error) {
-                    console.error("Error al procesar detalles:", error);
-                    $("#tbldetalles tbody").append('<tr><td colspan="5" class="text-center">Error al cargar detalles</td></tr>');
-                }
-            });
-
-            $("#modalDetalles").modal("show");
-        } catch (error) {
-            console.error("Error al procesar datos del traspaso:", error);
-            bootbox.alert("Error al cargar los datos del traspaso");
-        }
-    });
+        const filas = $('#tbldetalles tbody').empty();
+        detalleRespuesta[0].aaData.forEach(function (renglon) {
+            const fila = $('<tr>');
+            [renglon.producto, renglon.codigo, renglon.stock_actual, renglon.cantidad, renglon.estado]
+                .forEach(valor => $('<td>').text(valor).appendTo(fila));
+            fila.appendTo(filas);
+        });
+        $('#modalDetalles').modal('show');
+    }).fail(peticion => operaciones.avisarError(peticion));
 }
 
-// Función para completar un traspaso
-function completar(idtraspaso) {
-    $.post("../ajax/traspaso.php?op=listarDetalle", { idtraspaso: idtraspaso }, function (r) {
-        try {
-            r = JSON.parse(r);
-
-            if (r.aaData && r.aaData.length > 0) {
-                var iddetalletraspaso = [];
-                r.aaData.forEach(function (item) {
-                    iddetalletraspaso.push(item.iddetalletraspaso);
-                });
-
-                bootbox.confirm("¿Está seguro de completar este traspaso?", function (result) {
-                    if (result) {
-                        $.post("../ajax/traspaso.php?op=completar",
-                            { idtraspaso: idtraspaso, iddetalletraspaso: iddetalletraspaso },
-                            function (e) {
-                                bootbox.alert(e);
-                                listar();
-                            }
-                        );
-                    }
-                });
-            } else {
-                bootbox.alert("No hay detalles para completar en este traspaso");
-            }
-        } catch (error) {
-            console.error("Error al procesar detalles para completar:", error);
-            bootbox.alert("Error al cargar los detalles del traspaso");
-        }
-    });
-}
-
-// Función para cancelar un traspaso
-function cancelar(idtraspaso) {
-    bootbox.confirm("¿Está seguro de cancelar este traspaso? Esta acción no se puede deshacer.", function (result) {
-        if (result) {
-            $.post("../ajax/traspaso.php?op=cancelar", { idtraspaso: idtraspaso }, function (e) {
-                bootbox.alert(e);
-                listar();
-            });
-        }
-    });
-}
-
-// Función para agregar productos al detalle
-function agregarDetalle(idproducto, producto, stock) {
-    var cantidad = 1;
-
-    if (stock > 0) {
-        var fila = '<tr class="filas" id="fila' + idproducto + '">' +
-            '<td><button type="button" class="btn btn-danger btn-sm" onclick="eliminarDetalle(' + idproducto + ')"><i class="fa fa-trash"></i></button></td>' +
-            '<td><input type="hidden" name="idproducto[]" value="' + idproducto + '">' + producto + '</td>' +
-            '<td>' + stock + '</td>' +
-            '<td><input type="number" name="cantidad[]" min="1" max="' + stock + '" value="' + cantidad + '" class="form-control" required></td>' +
-            '</tr>';
-
-        // Verificar si el producto ya fue agregado
-        if ($("#fila" + idproducto).length === 0) {
-            $("#detalles tbody").append(fila);
-        } else {
-            bootbox.alert("El producto ya ha sido agregado");
-        }
-    } else {
-        bootbox.alert("El producto seleccionado no tiene stock disponible");
+function completar(idtraspaso, tieneDestino) {
+    if (tieneDestino) {
+        confirmarTraspaso(idtraspaso, 'completar', '¿Está seguro de completar este traspaso?');
+        return;
     }
 
+    $.post('../ajax/traspaso.php?op=listarDetalle', {idtraspaso}, null, 'json').done(function (respuesta) {
+        const origenes = new Set(respuesta.aaData.map(producto => String(producto.idsucursal)));
+        if (origenes.size !== 1) {
+            operaciones.avisar('Este traspaso histórico necesita un origen único. Puede cancelarlo y registrar un traspaso por sucursal.');
+            return;
+        }
+
+        const selector = $('<select class="form-control" required aria-label="Sucursal de destino">')
+            .html($('#idsucursal_destino').html());
+        selector.find('option').each(function () { this.disabled = origenes.has(this.value); });
+        selector.val('');
+        bootbox.dialog({
+            title: 'Destino del traspaso pendiente',
+            message: selector,
+            buttons: {
+                cancelar: {label: 'Volver'},
+                completar: {
+                    label: 'Completar traspaso',
+                    className: 'btn-primary',
+                    callback: function () {
+                        if (!selector[0].reportValidity()) return false;
+                        enviarTraspaso(idtraspaso, 'completar', selector.val());
+                    },
+                },
+            },
+        });
+    }).fail(peticion => operaciones.avisarError(peticion));
+}
+
+function cancelar(idtraspaso) {
+    confirmarTraspaso(idtraspaso, 'cancelar', '¿Está seguro de cancelar este traspaso pendiente?');
+}
+
+function confirmarTraspaso(idtraspaso, accion, confirmacion) {
+    bootbox.confirm(confirmacion, function (confirmado) {
+        if (confirmado) enviarTraspaso(idtraspaso, accion);
+    });
+}
+
+function enviarTraspaso(idtraspaso, accion, destino) {
+    $.post('../ajax/traspaso.php?op=' + accion, {idtraspaso, idsucursal_destino: destino}).done(function (mensaje) {
+        operaciones.avisar(mensaje);
+        tabla.ajax.reload(null, false);
+    }).fail(peticion => operaciones.avisarError(peticion));
+}
+
+function listarProductos() {
+    if (tablaProductos) {
+        tablaProductos.ajax.reload();
+        return;
+    }
+    tablaProductos = $('#tblproductos').DataTable({
+        responsive: true,
+        autoWidth: false,
+        pageLength: 5,
+        ajax: {
+            url: '../ajax/traspaso.php?op=listarProductos',
+            data: consulta => { consulta.idsucursal = $('#idsucursal_origen').val(); },
+        },
+        columns: [
+            {data: 'opciones', orderable: false}, {data: 'codigo'}, {data: 'nombre'},
+            {data: 'stock'}, {data: 'imagen', orderable: false},
+        ],
+    });
+}
+
+function agregarDetalle(id, producto, stock) {
+    if (stock <= 0) {
+        operaciones.avisar('El producto no tiene stock disponible.');
+        return;
+    }
+    const existente = $('#producto-' + id);
+    if (existente.length) {
+        operaciones.avisar('Este producto ya está agregado.');
+        return;
+    }
+
+    const fila = $('<tr>').attr('id', 'producto-' + id);
+    const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
+    quitar.on('click', function () {
+        fila.remove();
+        actualizarFormulario();
+    });
+    $('<td>').append(quitar).appendTo(fila);
+    $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
+    $('<td>').text(stock).appendTo(fila);
+    $('<td>').append($('<input name="cantidad[]" type="number" min="1" required>').attr('max', stock).val(1)).appendTo(fila);
+    fila.appendTo('#detalles tbody');
+    actualizarFormulario();
     $('#myModal').modal('hide');
 }
-
-// Función para eliminar un detalle
-function eliminarDetalle(idproducto) {
-    $("#fila" + idproducto).remove();
-}
-
-// Función para abrir el modal de productos
-$(document).on('click', '#btnAgregarProducto', function () {
-    $('#myModal').modal('show');
-
-    // Inicializar la tabla de productos
-    try {
-        if (!$.fn.DataTable.isDataTable('#tblproductos')) {
-            $('#tblproductos').DataTable({
-                "aProcessing": true,
-                "aServerSide": true,
-                "responsive": true,
-                "autoWidth": false,
-                "ajax": {
-                    url: '../ajax/traspaso.php?op=listarProductos',
-                    type: "get",
-                    dataType: "json",
-                    error: function (e) {
-                        console.error("Error en la solicitud Ajax de productos:", e.responseText);
-                    }
-                },
-                "bDestroy": true,
-                "iDisplayLength": 5,
-                "columns": [
-                    { "data": "opciones" },
-                    { "data": "codigo" },
-                    { "data": "nombre" },
-                    { "data": "stock" },
-                    { "data": "imagen" }
-                ]
-            });
-        } else {
-            $('#tblproductos').DataTable().ajax.reload();
-        }
-    } catch (error) {
-        console.error("Error al inicializar DataTable:", error);
-    }
-});
 
 init();

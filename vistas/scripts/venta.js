@@ -1,251 +1,177 @@
-var tabla;
-var cont = 0;
-var detalles = 0;
-var clienteGenericoId = "";
+let tablaVentas;
+let tablaProductos;
+let guardando = false;
+let totalVenta = 0;
+let clienteGenericoId = '';
+const nombresMetodo = {};
+const plantillaVenta = $('#detalles').html();
 
 function init() {
     mostrarform(false);
     listar();
 
-    $("#formulario").on("submit", function (e) {
-        guardaryeditar(e);
-    });
-
-    $.post("../ajax/venta.php?op=selectCliente", function (r) {
-        $("#idcliente").html(r);
-
-        // Buscamos el cliente genérico ("Publico General") para preseleccionarlo
-        // por defecto y no obligar a buscar un cliente en cada venta.
-        $("#idcliente option").each(function () {
-            if ($(this).text().trim().toLowerCase().startsWith("publico general")) {
-                clienteGenericoId = $(this).val();
-            }
-        });
-        $("#idcliente").val(clienteGenericoId);
-
-        $('#idcliente').selectpicker({
-            liveSearch: true,
-            liveSearchPlaceholder: 'Buscar cliente...',
-            size: 5
-        });
-        $('#idcliente').selectpicker('refresh');
-    });
-
-    $("#metodopago").change(function () {
-        mostrarCamposPago();
-    });
-
-    mostrarCamposPago();
-}
-
-function limpiar() {
-    $("#idcliente").val(clienteGenericoId);
-    $('#idcliente').selectpicker('refresh');
-    $("#cliente").val("");
-    $("#totalventa").val("");
-    $(".filas").remove();
-    $("#total").html("0");
-    cont = 0;
-    detalles = 0;
-
-    var now = new Date();
-    var day = ("0" + now.getDate()).slice(-2);
-    var month = ("0" + (now.getMonth() + 1)).slice(-2);
-    $("#fechacreacion").val(now.getFullYear() + "-" + (month) + "-" + (day));
-
-    $("#campos-pago").empty();
-    mostrarCamposPago();
-}
-
-function calcularTotalPago() {
-    var metodo = $("#metodopago").val();
-    var totalVenta = parseFloat($("#totalventa").val()) || 0;
-    var totalPagado = 0;
-    var tieneEfectivo = false;
-    var montoEfectivo = 0;
-    var montoQR = 0;
-
-    // Reiniciar campos
-    $("#cambio").val("0.00");
-    $("#total-pagado").text("0.00");
-    $("#mensaje-validacion").text("");
-
-    // Calcular montos según método seleccionado
-    if (metodo.includes('+')) {
-        var metodos = metodo.split('+');
-
-        metodos.forEach(function (m) {
-            m = m.trim();
-            var inputId = m === 'EFECTIVO' ? "efectivo_recibido" : "monto_" + m.toLowerCase();
-            var monto = parseFloat($("#" + inputId).val()) || 0;
-            totalPagado += monto;
-
-            if (m === 'EFECTIVO') {
-                tieneEfectivo = true;
-                montoEfectivo = monto;
-            }
-            if (m === 'QR') {
-                montoQR = monto;
-            }
-        });
-    } else {
-        var inputId = metodo === 'EFECTIVO' ? "efectivo_recibido" : "monto_" + metodo.toLowerCase();
-        totalPagado = parseFloat($("#" + inputId).val()) || 0;
-
-        if (metodo === 'EFECTIVO') {
-            tieneEfectivo = true;
-            montoEfectivo = totalPagado;
+    $('#formulario').on('submit', guardarVenta);
+    $('#idsucursal').on('change', actualizarTotales);
+    $('#metodopago').on('change', mostrarCamposPago);
+    $('#campos-pago').on('input', 'input', calcularPago);
+    $('#detalles').on('input', '.filas input', actualizarTotales);
+    $('#myModal').on('show.bs.modal', function (evento) {
+        if (!$('#idsucursal').val()) {
+            evento.preventDefault();
+            return;
         }
-        if (metodo === 'QR') {
-            montoQR = totalPagado;
-        }
-    }
-
-    // Calcular cambio solo si hay efectivo
-    if (tieneEfectivo) {
-        var cambio = totalPagado - totalVenta;
-        $("#cambio").val(cambio >= 0 ? cambio.toFixed(2) : "0.00");
-    }
-
-    // Actualizar visualización del total pagado
-    $("#total-pagado").text(totalPagado.toFixed(2));
-
-    // Validación y mensajes
-    var mensaje = "";
-    var esValido = true;
-
-    if (totalPagado <= 0) {
-        mensaje = "Debe ingresar al menos un monto";
-        esValido = false;
-    } else if (tieneEfectivo) {
-        if (totalPagado < totalVenta) {
-            mensaje = "El pago no cubre el total de la venta";
-            esValido = false;
-        } else {
-            var cambio = totalPagado - totalVenta;
-            if (cambio > 0) {
-                mensaje = "Cambio: " + cambio.toFixed(2) + " Bs.";
-
-                // Resaltar el cambio cuando es significativo
-                if (cambio > totalVenta * 0.2) { // Si el cambio es más del 20% del total
-                    $("#cambio").addClass('bg-warning');
-                } else {
-                    $("#cambio").removeClass('bg-warning');
-                }
-            }
-        }
-    } else {
-        // Para métodos sin efectivo, debe coincidir exactamente
-        if (Math.abs(totalPagado - totalVenta) > 0.01) {
-            mensaje = "El total pagado debe coincidir exactamente con el total de la venta";
-            esValido = false;
-        }
-    }
-
-    $("#mensaje-validacion").text(mensaje);
-    $("#btnGuardar").prop('disabled', !esValido);
-
-    return esValido;
-}
-
-function mostrarCamposPago() {
-    var metodo = $("#metodopago").val();
-    var html = '';
-    var totalVenta = parseFloat($("#totalventa").val()) || 0;
-
-    $("#campos-pago").empty().addClass('compact-container');
-
-    if (metodo.includes('+')) {
-        var metodos = metodo.split('+');
-
-        metodos.forEach(function (m) {
-            m = m.trim();
-            if (m === 'EFECTIVO') {
-                html += `
-                <div class="col-lg-2 col-md-2 col-sm-4 col-xs-4 ultra-compact">
-                    <label class="compact-label">Efectivo (*):</label>
-                    <input class="form-control ultra-compact-input" type="number" name="efectivo_recibido" id="efectivo_recibido" 
-                           min="0" step="0.01" placeholder="0.00" required oninput="calcularTotalPago()">
-                </div>
-                <div class="col-lg-2 col-md-2 col-sm-4 col-xs-4 ultra-compact">
-                    <label class="compact-label">Cambio:</label>
-                    <input class="form-control ultra-compact-input" type="text" name="cambio" id="cambio" placeholder="0.00" readonly>
-                </div>`;
-            } else if (m === 'QR') {
-                html += `
-                <div class="col-lg-2 col-md-2 col-sm-4 col-xs-4 ultra-compact">
-                    <label class="compact-label">QR (*):</label>
-                    <input class="form-control ultra-compact-input" type="number" name="monto_qr" id="monto_qr" 
-                           min="0" step="0.01" placeholder="0.00" required oninput="calcularTotalPago()">
-                </div>`;
-            } else if (m === 'TARJETA') {
-                html += `
-                <div class="col-lg-2 col-md-2 col-sm-4 col-xs-4 ultra-compact">
-                    <label class="compact-label">Tarjeta (*):</label>
-                    <input class="form-control ultra-compact-input" type="number" name="monto_tarjeta" id="monto_tarjeta" 
-                           min="0" step="0.01" placeholder="0.00" required oninput="calcularTotalPago()">
-                </div>`;
-            } else if (m === 'TRANSFERENCIA') {
-                html += `
-                <div class="col-lg-2 col-md-2 col-sm-4 col-xs-4 ultra-compact">
-                    <label class="compact-label">Transf. (*):</label>
-                    <input class="form-control ultra-compact-input" type="number" name="monto_transferencia" id="monto_transferencia" 
-                           min="0" step="0.01" placeholder="0.00" required oninput="calcularTotalPago()">
-                </div>`;
-            }
-        });
-    } else {
-        if (metodo === 'EFECTIVO') {
-            html = `
-            <div class="col-lg-2 col-md-2 col-sm-4 col-xs-4 ultra-compact">
-                <label class="compact-label">Efectivo (*):</label>
-                <input class="form-control ultra-compact-input" type="number" name="efectivo_recibido" id="efectivo_recibido" 
-                       min="${totalVenta}" step="0.01" placeholder="0.00" required oninput="calcularTotalPago()">
-            </div>
-            <div class="col-lg-2 col-md-2 col-sm-4 col-xs-4 ultra-compact">
-                <label class="compact-label">Cambio:</label>
-                <input class="form-control ultra-compact-input" type="text" name="cambio" id="cambio" placeholder="0.00" readonly>
-            </div>
-          `;
-        } else {
-            html = `
-            <div class="col-lg-2 col-md-2 col-sm-4 col-xs-4 ultra-compact">
-                <label class="compact-label">${metodo} (*):</label>
-                <input class="form-control ultra-compact-input" type="number" name="monto_${metodo.toLowerCase()}" id="monto_${metodo.toLowerCase()}" 
-                       min="${totalVenta}" max="${totalVenta}" step="0.01" placeholder="0.00" value="${totalVenta.toFixed(2)}" required oninput="calcularTotalPago()">
-            </div>`;
-        }
-    }
-
-    $("#campos-pago").html(html);
-    calcularTotalPago();
-}
-
-function mostrarform(flag) {
-    limpiar();
-    if (flag) {
-        $("#listadoregistros").hide();
-        $("#formularioregistros").show();
-        $("#btnagregar").hide();
         listarProductos();
+    });
 
-        $("#btnGuardar").hide();
-        $("#btnCancelar").show();
-        $("#btnAgregarArt").show();
-    } else {
-        $("#listadoregistros").show();
-        $("#formularioregistros").hide();
-        $("#btnagregar").show();
-    }
+    $.post('../ajax/venta.php?op=selectCliente').done(function (opciones) {
+        const clientes = $('#idcliente').html(opciones);
+        clientes.find('option').each(function () {
+            const nombre = $(this).text().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (nombre.startsWith('publico general')) clienteGenericoId = this.value;
+        });
+        clientes.val(clienteGenericoId).selectpicker('refresh');
+    }).fail(peticion => operaciones.avisarError(peticion));
+
+    operaciones.sucursales().done(function (opciones) {
+        $('#idsucursal').html(opciones).selectpicker('refresh');
+        seleccionarSucursalUnica();
+        actualizarTotales();
+    }).fail(peticion => operaciones.avisarError(peticion));
+
+    $.get('../ajax/venta.php?op=listarMetodosPago').done(function (opciones) {
+        const selector = $('#metodopago').html(opciones);
+        selector.find('option').each(function () { nombresMetodo[this.value] = this.text; });
+        const grupos = [
+            ['EFECTIVO', 'QR'], ['EFECTIVO', 'TRANSFERENCIA'],
+            ['EFECTIVO', 'TARJETA_CREDITO'], ['EFECTIVO', 'TARJETA_DEBITO'],
+            ['QR', 'TARJETA_CREDITO'], ['QR', 'TARJETA_DEBITO'],
+        ];
+        grupos.filter(grupo => grupo.every(codigo => nombresMetodo[codigo])).forEach(function (grupo) {
+            selector.append(new Option(grupo.map(codigo => nombresMetodo[codigo]).join(' + '), grupo.join('+')));
+        });
+        if (nombresMetodo.EFECTIVO) selector.val('EFECTIVO');
+        selector.selectpicker('refresh');
+        mostrarCamposPago();
+    }).fail(peticion => operaciones.avisarError(peticion));
+}
+
+function seleccionarSucursalUnica() {
+    const sucursales = $('#idsucursal option').filter(function () { return this.value !== ''; });
+    if (sucursales.length === 1) $('#idsucursal').val(sucursales[0].value).selectpicker('refresh');
+}
+
+function mostrarform(visible) {
+    $('#detalles').html(plantillaVenta);
+    $('#idventa').val('');
+    $('#idcliente').prop('disabled', false).val(clienteGenericoId).selectpicker('refresh');
+    $('#idsucursal').prop('disabled', false).val('').selectpicker('refresh');
+    seleccionarSucursalUnica();
+    $('#metodopago').prop('disabled', false).selectpicker('refresh');
+    $('#referencia-venta').hide().empty();
+    $('#btnAgregarArt, #btnGuardar').show();
+    $('#btnCancelar').prop('disabled', false);
+    $('#listadoregistros, #btnagregar').toggle(!visible);
+    $('#formularioregistros').toggle(visible);
+    mostrarCamposPago();
+    actualizarTotales();
 }
 
 function cancelarform() {
-    limpiar();
     mostrarform(false);
 }
 
+function metodosSeleccionados() {
+    const valor = $('#metodopago').val();
+    return valor ? valor.split('+') : [];
+}
+
+function mostrarCamposPago() {
+    const metodos = metodosSeleccionados();
+    const campos = $('#campos-pago').empty();
+    metodos.forEach(function (codigo) {
+        const id = 'monto_' + codigo.toLowerCase();
+        const campo = $('<div>').addClass('form-group col-sm-4');
+        const etiqueta = codigo === 'EFECTIVO' ? 'Efectivo recibido' : nombresMetodo[codigo];
+        $('<label>').attr('for', id).text(etiqueta).appendTo(campo);
+        $('<input>').addClass('form-control').attr({ id, type: 'number', min: '0.01', step: '0.01', max: '99999999.99' })
+            .prop({ required: true, readOnly: metodos.length === 1 && codigo !== 'EFECTIVO' })
+            .appendTo(campo);
+        campo.appendTo(campos);
+    });
+    calcularPago();
+}
+
+function actualizarTotales() {
+    const filas = $('#detalles .filas');
+    let bruto = 0;
+    let neto = 0;
+    let valido = true;
+    filas.each(function () {
+        const fila = $(this);
+        const unidades = Number(fila.find('[name="cantidad[]"]').val());
+        const maximo = Number(fila.find('[name="cantidad[]"]').attr('max'));
+        const precio = operaciones.centavos(fila.find('[name="precioventa[]"]').val());
+        const descuento = operaciones.centavos(fila.find('[name="descuento[]"]').val());
+        const importeBruto = unidades * precio;
+        const importeNeto = unidades * (precio - descuento);
+        const lineaValida = Number.isInteger(unidades) && unidades > 0 && unidades <= maximo &&
+            Number.isSafeInteger(importeBruto) && importeBruto <= operaciones.maxCentavos &&
+            Number.isInteger(descuento) && descuento <= precio;
+        fila.find('.subtotal').text(lineaValida ? operaciones.importe(importeNeto) : '—');
+        valido = valido && lineaValida;
+        bruto += importeBruto;
+        neto += importeNeto;
+    });
+    totalVenta = valido && bruto <= operaciones.maxCentavos ? neto : null;
+    $('#total').text(totalVenta === null ? '—' : operaciones.importe(totalVenta));
+    $('#idsucursal').prop('disabled', filas.length > 0).selectpicker('refresh');
+    $('#btnAgregarArt').prop('disabled', !$('#idsucursal').val());
+    calcularPago();
+}
+
+function calcularPago() {
+    const metodos = metodosSeleccionados();
+    const esSoloPagoElectronico = metodos.length === 1 && metodos[0] !== 'EFECTIVO';
+    if (esSoloPagoElectronico) {
+        $('#monto_' + metodos[0].toLowerCase()).val(totalVenta > 0 ? operaciones.decimal(totalVenta) : '');
+    }
+
+    let totalElectronico = 0;
+    let efectivo = null;
+    let importesValidos = true;
+    metodos.forEach(function (codigo) {
+        const monto = operaciones.centavos($('#monto_' + codigo.toLowerCase()).val());
+        importesValidos = importesValidos && monto > 0;
+        if (codigo === 'EFECTIVO') efectivo = monto;
+        else totalElectronico += monto;
+    });
+
+    let mensaje = '';
+    let valido = false;
+    if (totalVenta === null) {
+        mensaje = 'Revise las cantidades, precios y descuentos.';
+    } else if (totalVenta > 0 && metodos.length > 0) {
+        const pendiente = totalVenta - totalElectronico;
+        if (!importesValidos) {
+            mensaje = 'Ingrese un importe para cada método de pago.';
+        } else if (efectivo === null && pendiente === 0) {
+            mensaje = 'Total aplicado ' + operaciones.importe(totalVenta);
+            valido = true;
+        } else if (efectivo !== null && pendiente > 0 && efectivo >= pendiente) {
+            mensaje = 'Total aplicado ' + operaciones.importe(totalVenta) + ' · Cambio ' + operaciones.importe(efectivo - pendiente);
+            valido = true;
+        } else {
+            mensaje = 'Los pagos deben cubrir el total de la venta.';
+        }
+    }
+
+    $('#resumen-pago').text(mensaje);
+    $('#btnGuardar').prop('disabled', guardando || !valido);
+    return valido;
+}
+
 function listar() {
-    tabla = $('#tbllistado').dataTable({
+    tablaVentas = $('#tbllistado').dataTable({
         "aProcessing": true,
         "aServerSide": false,
         "responsive": true,
@@ -404,9 +330,13 @@ function listar() {
 }
 
 function listarProductos() {
-    tabla = $('#tblproductos').dataTable({
+    if (tablaProductos) {
+        tablaProductos.ajax.reload();
+        return;
+    }
+    tablaProductos = $('#tblproductos').dataTable({
         "aProcessing": true,
-        "aServerSide": true,
+        "aServerSide": false,
         "responsive": true,
         "autoWidth": false,
         dom: 'Bfrtip',
@@ -416,6 +346,7 @@ function listarProductos() {
         }],
         "ajax": {
             url: '../ajax/venta.php?op=listarProductos',
+            data: consulta => { consulta.idsucursal = $('#idsucursal').val(); },
             type: "get",
             dataType: "json",
             error: function (e) {
@@ -452,221 +383,106 @@ function listarProductos() {
     }).DataTable();
 }
 
-function guardaryeditar(e) {
-    e.preventDefault();
 
-    if (detalles == 0) {
-        bootbox.alert("Debe agregar al menos un producto a la venta");
-        return false;
-    }
+function guardarVenta(evento) {
+    evento.preventDefault();
+    if (guardando || !calcularPago()) return;
 
-    if (!calcularTotalPago()) {
-        bootbox.alert("Verifique los montos ingresados");
-        return false;
-    }
+    const datos = new FormData(this);
+    datos.set('idsucursal', $('#idsucursal').val());
+    metodosSeleccionados().forEach(function (codigo, indice) {
+        const importe = $('#monto_' + codigo.toLowerCase()).val();
+        const campo = codigo === 'EFECTIVO' ? 'efectivo_recibido' : 'monto';
+        datos.append('pagos_detalle[' + indice + '][' + campo + ']', importe);
+    });
 
-    var formData = new FormData($("#formulario")[0]);
-    var metodo = $("#metodopago").val();
-
-    // Procesar métodos de pago combinados
-    if (metodo.includes('+')) {
-        var metodos = metodo.split('+');
-        metodos.forEach(function (m, index) {
-            m = m.trim();
-            var inputName = m === 'EFECTIVO' ? 'efectivo_recibido' : 'monto_' + m.toLowerCase();
-            var monto = $("#" + inputName).val() || 0;
-
-            formData.append('pagos_detalle[' + index + '][idmetodo]',
-                m === 'EFECTIVO' ? 1 :
-                    m === 'TARJETA' ? 2 :
-                        m === 'TRANSFERENCIA' ? 3 : 4);
-            formData.append('pagos_detalle[' + index + '][monto]', monto);
-
-            if (m === 'EFECTIVO') {
-                formData.append('pagos_detalle[' + index + '][efectivo_recibido]', $("#efectivo_recibido").val());
-                formData.append('pagos_detalle[' + index + '][efectivo_cambio]', $("#cambio").val());
-            }
-        });
-    } else {
-        // Pago único
-        formData.append('pagos_detalle[0][idmetodo]',
-            metodo === 'EFECTIVO' ? 1 :
-                metodo === 'TARJETA' ? 2 :
-                    metodo === 'TRANSFERENCIA' ? 3 : 4);
-        formData.append('pagos_detalle[0][monto]', metodo === 'EFECTIVO' ? $("#efectivo_recibido").val() : $("#monto_" + metodo.toLowerCase()).val());
-
-        if (metodo === 'EFECTIVO') {
-            formData.append('pagos_detalle[0][efectivo_recibido]', $("#efectivo_recibido").val());
-            formData.append('pagos_detalle[0][efectivo_cambio]', $("#cambio").val());
-        }
-    }
-
+    guardando = true;
+    $('#btnGuardar, #btnCancelar').prop('disabled', true);
     $.ajax({
-        url: "../ajax/venta.php?op=guardaryeditar",
-        type: "POST",
-        data: formData,
+        url: '../ajax/venta.php?op=guardaryeditar',
+        type: 'POST',
         contentType: false,
         processData: false,
-        success: function (datos) {
-            if (datos == "Agotado") {
-                bootbox.alert("Uno o más productos no tienen suficiente stock");
-            } else if (datos && datos != "0") {
-                bootbox.confirm({
-                    message: "Venta registrada correctamente. ¿Desea imprimir el ticket?",
-                    buttons: {
-                        confirm: {
-                            label: 'Sí',
-                            className: 'btn-success'
-                        },
-                        cancel: {
-                            label: 'No',
-                            className: 'btn-danger'
-                        }
-                    },
-                    callback: function (result) {
-                        if (result) {
-                            var win = window.open('../reportes/rptventas.php?id=' + datos, '_blank');
-                            if (win) {
-                                win.focus();
-                            } else {
-                                bootbox.alert("El navegador bloqueó la ventana emergente. Por favor, permita ventanas emergentes para este sitio.");
-                            }
-                        }
-                        mostrarform(false);
-                        listar();
-                        limpiar();
-                    }
-                });
-            } else {
-                bootbox.alert("No se pudo registrar la venta");
-            }
-        },
-        error: function (jqXHR, textStatus, errorThrown) {
-            console.error("Error en la solicitud AJAX:", textStatus, errorThrown);
-            bootbox.alert("Ocurrió un error al procesar la venta");
+        data: datos,
+    }).done(function (respuesta) {
+        const id = String(respuesta).trim();
+        if (!/^[1-9][0-9]*$/.test(id)) {
+            operaciones.avisar('No se pudo registrar la venta.');
+            return;
         }
+        mostrarform(false);
+        tablaVentas.ajax.reload(null, false);
+        bootbox.confirm('Venta registrada. ¿Desea imprimir el ticket?', function (imprimir) {
+            if (imprimir) window.open('../reportes/rptventas.php?id=' + id, '_blank', 'noopener');
+        });
+    }).fail(peticion => operaciones.avisarError(peticion)).always(function () {
+        guardando = false;
+        $('#btnCancelar').prop('disabled', false);
+        calcularPago();
     });
 }
 
 function mostrar(idventa) {
-    $.post("../ajax/venta.php?op=mostrar", { idventa: idventa },
-        function (data, status) {
-            data = JSON.parse(data);
-            mostrarform(true);
-
-            $("#idcliente").val(data.idcliente);
-            $("#idcliente").selectpicker('refresh');
-            $("#fechacreacion").val(data.fecha);
-            $("#idventa").val(data.idventa);
-
-            $("#btnGuardar").hide();
-            $("#btnCancelar").show();
-            $("#btnAgregarArt").hide();
+    const cabecera = $.post('../ajax/venta.php?op=mostrar', {idventa}, null, 'json');
+    const detalle = $.post('../ajax/venta.php?op=listarDetalle&id=' + idventa);
+    $.when(cabecera, detalle).done(function (cabeceraRespuesta, detalleRespuesta) {
+        const venta = cabeceraRespuesta[0];
+        if (!venta) return;
+        mostrarform(true);
+        $('#idventa').val(venta.idventa);
+        $('#idcliente').val(venta.idcliente).prop('disabled', true).selectpicker('refresh');
+        $('#idsucursal, #metodopago').prop('disabled', true).selectpicker('refresh');
+        $('#referencia-venta').text([
+            'Venta #' + venta.idventa, venta.fecha, venta.sucursal || 'Sucursal sin registrar',
+            Number(venta.estado) === 0 ? 'Anulada' : 'Aceptada',
+        ].filter(Boolean).join(' · ')).show();
+        $('#detalles').html(detalleRespuesta[0]);
+        $('#btnGuardar, #btnAgregarArt').hide();
+        const pagos = $('#campos-pago').empty();
+        venta.pagos.forEach(function (pago) {
+            const efectivo = pago.efectivo_recibido === null ? '' :
+                ' · Recibido ' + pago.efectivo_recibido + ' · Cambio ' + pago.efectivo_cambio;
+            $('<p>').text(pago.metodo_nombre + ' · ' + window.SIMPLEPOS_MONEDA + ' ' + pago.monto + efectivo +
+                (pago.estado === 'ANULADO' ? ' · Anulado' : '')).appendTo(pagos);
         });
-    $.post("../ajax/venta.php?op=listarDetalle&id=" + idventa, function (r) {
-        $("#detalles").html(r);
-    });
+        $('#resumen-pago').empty();
+    }).fail(peticion => operaciones.avisarError(peticion));
 }
 
 function anular(idventa) {
-    bootbox.confirm("¿Está seguro de anular esta venta?", function (result) {
-        if (result) {
-            $.post("../ajax/venta.php?op=anular", { idventa: idventa }, function (e) {
-                bootbox.alert(e);
-                tabla.ajax.reload();
-            });
+    bootbox.confirm('¿Está seguro de anular esta venta?', function (confirmado) {
+        if (confirmado) {
+            $.post('../ajax/venta.php?op=anular', {idventa}).done(function (mensaje) {
+                operaciones.avisar(mensaje);
+                tablaVentas.ajax.reload(null, false);
+            }).fail(peticion => operaciones.avisarError(peticion));
         }
     });
 }
 
-function agregarDetalle(idproducto, producto, precioventa, stock) {
-    var productos = document.getElementsByName("idproducto[]");
-    for (var i = 0; i < productos.length; i++) {
-        if (productos[i].value == idproducto) {
-            bootbox.alert("Este producto ya está agregado");
-            return false;
-        }
+function agregarDetalle(id, producto, precio, stock) {
+    const detalles = $('#detalles tbody');
+    if (detalles.find('#producto-' + id).length) {
+        operaciones.avisar('Este producto ya está agregado.');
+        return;
     }
+    if (stock < 1) return;
 
-    if (stock <= 0) {
-        bootbox.alert("Producto agotado");
-        return false;
-    }
-
-    var cantidad = 1;
-    var descuento = 0;
-
-    if (idproducto != "") {
-        var subtotal = cantidad * precioventa;
-        var fila = '<tr class="filas" id="fila' + cont + '">' +
-            '<td><button type="button" class="btn btn-danger" onclick="eliminarDetalle(' + cont + ')">X</button></td>' +
-            '<td><input type="hidden" name="idproducto[]" value="' + idproducto + '">' + producto + '</td>' +
-            '<td><input type="number" name="cantidad[]" id="cantidad[]" value="' + cantidad + '" min="1" max="' + stock + '" onchange="modificarSubtotales()"></td>' +
-            '<td><input type="number" name="precioventa[]" id="precioventa[]" value="' + precioventa + '" onchange="modificarSubtotales()"></td>' +
-            '<td><input type="number" name="descuento[]" value="' + descuento + '" min="0" onchange="modificarSubtotales()"></td>' +
-            '<td><span id="subtotal' + cont + '" name="subtotal">' + subtotal.toFixed(2) + '</span></td>' +
-            '</tr>';
-        cont++;
-        detalles++;
-        $('#detalles').append(fila);
-        modificarSubtotales();
-    } else {
-        bootbox.alert("Error al ingresar el detalle, revise los datos del producto");
-    }
-}
-
-function modificarSubtotales() {
-    var cant = document.getElementsByName("cantidad[]");
-    var prev = document.getElementsByName("precioventa[]");
-    var desc = document.getElementsByName("descuento[]");
-    var sub = document.getElementsByName("subtotal");
-
-    for (var i = 0; i < cant.length; i++) {
-        var cantidad = parseFloat(cant[i].value);
-        var precio = parseFloat(prev[i].value);
-        var descuento = parseFloat(desc[i].value || 0);
-
-        var maxStock = parseInt($(cant[i]).attr('max'));
-        if (cantidad > maxStock) {
-            bootbox.alert("No hay suficiente stock para este producto");
-            $(cant[i]).val(maxStock);
-            cantidad = maxStock;
-        }
-
-        var subtotal = (precio - descuento) * cantidad;
-        sub[i].innerHTML = subtotal.toFixed(2);
-    }
-    calcularTotales();
-}
-
-function calcularTotales() {
-    var sub = document.getElementsByName("subtotal");
-    var total = 0.0;
-
-    for (var i = 0; i < sub.length; i++) {
-        total += parseFloat(sub[i].innerHTML);
-    }
-
-    $("#total").html("S/. " + total.toFixed(2));
-    $("#totalventa").val(total.toFixed(2));
-
-    mostrarCamposPago();
-    evaluar();
-}
-
-function evaluar() {
-    if (detalles > 0) {
-        $("#btnGuardar").show();
-    } else {
-        $("#btnGuardar").hide();
-    }
-}
-
-function eliminarDetalle(indice) {
-    $("#fila" + indice).remove();
-    calcularTotales();
-    detalles = detalles - 1;
-    evaluar();
+    const fila = $('<tr>').addClass('filas').attr('id', 'producto-' + id);
+    const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
+    quitar.on('click', function () {
+        fila.remove();
+        actualizarTotales();
+    });
+    $('<td>').append(quitar).appendTo(fila);
+    $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
+    $('<td>').append($('<input type="number" name="cantidad[]" min="1" required>').attr('max', stock).val(1)).appendTo(fila);
+    $('<td>').append($('<input type="number" name="precioventa[]" min="0" step="0.01" required>').val(precio)).appendTo(fila);
+    $('<td>').append($('<input type="number" name="descuento[]" min="0" step="0.01" required>').val(0)).appendTo(fila);
+    $('<td>').addClass('subtotal').appendTo(fila);
+    fila.appendTo(detalles);
+    actualizarTotales();
+    $('#myModal').modal('hide');
 }
 
 init();

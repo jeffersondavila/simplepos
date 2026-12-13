@@ -17,8 +17,8 @@ $numdocumento = isset($_POST["numdocumento"]) ? limpiarCadena($_POST["numdocumen
 $direccion = isset($_POST["direccion"]) ? limpiarCadena($_POST["direccion"]) : "";
 $telefono = isset($_POST["telefono"]) ? limpiarCadena($_POST["telefono"]) : "";
 $correo = isset($_POST["correo"]) ? limpiarCadena($_POST["correo"]) : "";
-$claveActual = isset($_POST["claveActual"]) ? limpiarCadena($_POST["claveActual"]) : "";
-$claveNueva = isset($_POST["claveNueva"]) ? limpiarCadena($_POST["claveNueva"]) : "";
+$claveActual = is_string($_POST['claveActual'] ?? null) ? $_POST['claveActual'] : '';
+$claveNueva = is_string($_POST['claveNueva'] ?? null) ? $_POST['claveNueva'] : '';
 $imagen = isset($_POST["imagen"]) ? limpiarCadena($_POST["imagen"]) : "";
 
 switch ($_GET["op"]) {

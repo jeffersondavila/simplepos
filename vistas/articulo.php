@@ -62,7 +62,8 @@ if (!isset($_SESSION['nombre'])) {
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                             <label for="stock">Stock <span class="text-danger">(*)</span></label>
-                                            <input class="form-control" type="number" name="stock" id="stock" required>
+                                            <input class="form-control" type="number" name="stock" id="stock" min="0" max="2147483647" required>
+                                            <input type="hidden" name="stock_actual" id="stock_actual">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                             <label for="preciocompra">Precio Compra <span class="text-danger">(*)</span></label>

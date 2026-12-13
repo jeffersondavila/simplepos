@@ -38,6 +38,8 @@ if (!isset($_SESSION["nombre"])) {
                                         <th>Fecha</th>
                                         <th>Motivo</th>
                                         <th>Usuario</th>
+                                        <th>Origen</th>
+                                        <th>Destino</th>
                                         <th>Estado</th>
                                     </thead>
                                     <tbody>
@@ -47,6 +49,18 @@ if (!isset($_SESSION["nombre"])) {
 
                             <div class="panel-body" id="formularioregistros">
                                 <form name="formulario" id="formulario" method="POST">
+                                    <div class="form-group col-md-6 col-xs-12">
+                                        <label for="idsucursal_origen">Sucursal de origen</label>
+                                        <select id="idsucursal_origen" name="idsucursal_origen" class="form-control selectpicker" data-live-search="true" required>
+                                            <option value="">Seleccione una sucursal</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group col-md-6 col-xs-12">
+                                        <label for="idsucursal_destino">Sucursal de destino</label>
+                                        <select id="idsucursal_destino" name="idsucursal_destino" class="form-control selectpicker" data-live-search="true" required>
+                                            <option value="">Seleccione una sucursal</option>
+                                        </select>
+                                    </div>
                                     <div class="form-group col-lg-6 col-md-6 col-sm-6 col-xs-12">
                                         <label>Motivo:</label>
                                         <input type="hidden" name="idtraspaso" id="idtraspaso">
@@ -84,12 +98,12 @@ if (!isset($_SESSION["nombre"])) {
                                 </form>
                             </div>
                             <!-- Modal -->
-                            <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+                            <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
                                 <div class="modal-dialog" style="width: 70% !important;">
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
-                                            <h4 class="modal-title">Seleccione un Producto</h4>
+                                            <h4 class="modal-title" id="myModalLabel">Seleccione un producto</h4>
                                         </div>
                                         <div class="modal-body">
                                             <table id="tblproductos" class="table table-striped table-bordered table-condensed table-hover">
@@ -113,12 +127,12 @@ if (!isset($_SESSION["nombre"])) {
                             <!-- Fin modal -->
 
                             <!-- Modal Detalles -->
-                            <div class="modal fade" id="modalDetalles" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+                            <div class="modal fade" id="modalDetalles" tabindex="-1" role="dialog" aria-labelledby="detalleTraspasoLabel">
                                 <div class="modal-dialog" style="width: 70% !important;">
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
-                                            <h4 class="modal-title">Detalles del Traspaso</h4>
+                                            <h4 class="modal-title" id="detalleTraspasoLabel">Detalles del traspaso</h4>
                                         </div>
                                         <div class="modal-body">
                                             <div id="traspaso_info">

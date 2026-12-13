@@ -38,6 +38,7 @@ if (!isset($_SESSION['nombre'])) {
                       <th>Método Pago</th>
                       <th>Total Venta</th>
                       <th>Estado</th>
+                      <th>Sucursal</th>
                     </thead>
                     <tbody></tbody>
                   </table>
@@ -55,23 +56,20 @@ if (!isset($_SESSION['nombre'])) {
                     </div>
 
                     <div class="form-group col-lg-3 col-md-3 col-xs-6">
-                      <label for="fechacreacion">Fecha <span class="text-danger">(*)</span></label>
-                      <input class="form-control" type="date" name="fechacreacion" id="fechacreacion" required>
+                      <label for="idsucursal">Sucursal</label>
+                      <select name="idsucursal" id="idsucursal" class="form-control selectpicker" data-live-search="true" required>
+                        <option value="">Seleccione una sucursal</option>
+                      </select>
                     </div>
 
                     <div class="form-group col-lg-3 col-md-3 col-xs-6">
                       <label for="metodopago">Método Pago <span class="text-danger">(*)</span></label>
                       <select name="metodopago" id="metodopago" class="form-control selectpicker" required>
-                        <option value="EFECTIVO">EFECTIVO</option>
-                        <option value="QR">QR</option>
-                        <option value="TARJETA">TARJETA</option>
-                        <option value="TRANSFERENCIA">TRANSFERENCIA</option>
-                        <option value="EFECTIVO+QR">EFECTIVO + QR</option>
-                        <option value="EFECTIVO+TARJETA">EFECTIVO + TARJETA</option>
-                        <option value="EFECTIVO+TRANSFERENCIA">EFECTIVO + TRANSFERENCIA</option>
-                        <option value="QR+TARJETA">QR + TARJETA</option>
+                        <option value="">Seleccione un método de pago</option>
                       </select>
                     </div>
+
+                    <p id="referencia-venta" class="col-xs-12" style="display:none"></p>
 
                     <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
                       <div class="panel panel-primary">
@@ -89,7 +87,7 @@ if (!isset($_SESSION['nombre'])) {
                               <th>Producto</th>
                               <th>Cantidad</th>
                               <th>Precio Venta</th>
-                              <th>Descuento</th>
+                              <th>Descuento por unidad</th>
                               <th>Subtotal</th>
                             </thead>
                             <tbody></tbody>
@@ -97,7 +95,7 @@ if (!isset($_SESSION['nombre'])) {
                               <tr>
                                 <th colspan="5">TOTAL</th>
                                 <th>
-                                  <h4 id="total">Bs. 0.00</h4><input type="hidden" name="totalventa" id="totalventa">
+                                  <h4 id="total"><?php echo htmlspecialchars(PRO_MONEDA); ?> 0.00</h4>
                                 </th>
                               </tr>
                             </tfoot>
@@ -109,6 +107,7 @@ if (!isset($_SESSION['nombre'])) {
                     <div class="form-group col-lg-12 col-md-12 col-xs-12" id="campos-pago">
                       <!-- Campos de pago dinámicos -->
                     </div>
+                    <p id="resumen-pago" class="col-xs-12" aria-live="polite"></p>
 
                     <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
                       <hr>
@@ -136,12 +135,12 @@ if (!isset($_SESSION['nombre'])) {
     </div>
 
     <!-- Modal para productos -->
-    <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
+    <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
       <div class="modal-dialog modal-lg">
         <div class="modal-content">
           <div class="modal-header">
             <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
-            <h4 class="modal-title">Seleccione un Producto</h4>
+            <h4 class="modal-title" id="myModalLabel">Seleccione un producto</h4>
           </div>
           <div class="modal-body">
             <table id="tblproductos" class="table table-striped table-bordered table-condensed table-hover">

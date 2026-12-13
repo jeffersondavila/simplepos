@@ -71,10 +71,10 @@ if (!isset($_SESSION['nombre'])) {
     $porcentaje_semana_abs = abs($porcentaje_semana);
     $porcentaje_mes_abs = abs($porcentaje_mes);
 
-    // Formatear porcentajes con 2 decimales
-    $porcentaje_dia_formateado = number_format($porcentaje_dia_abs, 2);
-    $porcentaje_semana_formateado = number_format($porcentaje_semana_abs, 2);
-    $porcentaje_mes_formateado = number_format($porcentaje_mes_abs, 2);
+    // Presentar el porcentaje redondeado al entero más cercano.
+    $porcentaje_dia_formateado = number_format($porcentaje_dia_abs, 0);
+    $porcentaje_semana_formateado = number_format($porcentaje_semana_abs, 0);
+    $porcentaje_mes_formateado = number_format($porcentaje_mes_abs, 0);
 
     // Determinar si el cambio es positivo o negativo
     $tendencia_dia = $porcentaje_dia >= 0 ? 'up' : 'down';
@@ -135,7 +135,7 @@ if (!isset($_SESSION['nombre'])) {
               <div class="col-lg-3 col-md-6 col-sm-6 col-xs-12">
                 <div class="small-box bg-aqua">
                   <div class="inner">
-                    <h3>Bs. <?php echo $totalc; ?></h3>
+                    <h3><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo $totalc; ?></h3>
                     <p><i class="fa fa-shopping-cart"></i> Compras</p>
                   </div>
                   <div class="icon">
@@ -149,7 +149,7 @@ if (!isset($_SESSION['nombre'])) {
               <div class="col-lg-3 col-md-6 col-sm-6 col-xs-12">
                 <div class="small-box bg-green">
                   <div class="inner">
-                    <h3>Bs. <?php echo $totalv; ?></h3>
+                    <h3><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo $totalv; ?></h3>
                     <p><i class="fa fa-line-chart"></i> Ventas</p>
                   </div>
                   <div class="icon">
@@ -177,11 +177,11 @@ if (!isset($_SESSION['nombre'])) {
                     <div class="metric-item bg-ventas-hoy">
                       <h4><i class="fa fa-sun-o"></i> Ventas hoy</h4>
                       <?php if (isset($totalv) && $totalv > 0): ?>
-                        <p class="metric-value">Bs. <?php echo number_format($totalv, 2); ?></p>
+                        <p class="metric-value"><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($totalv, 2); ?></p>
                         <?php if (isset($porcentaje_dia_formateado)): ?>
                           <p class="metric-change">
                             <i class="fa fa-arrow-<?php echo $tendencia_dia; ?> <?php echo $clase_dia; ?>"></i>
-                            <?php echo number_format($porcentaje_dia_formateado, 0); ?>% Desde ayer
+                            <?php echo $porcentaje_dia_formateado; ?>% Desde ayer
                           </p>
                         <?php else: ?>
                           <p class="metric-change">
@@ -189,7 +189,7 @@ if (!isset($_SESSION['nombre'])) {
                           </p>
                         <?php endif; ?>
                       <?php else: ?>
-                        <p class="metric-value">Bs. 0.00</p>
+                        <p class="metric-value"><?php echo htmlspecialchars(PRO_MONEDA); ?> 0.00</p>
                         <p class="metric-change">
                           <i class="fa fa-info-circle"></i> Sin ventas hoy
                         </p>
@@ -200,11 +200,11 @@ if (!isset($_SESSION['nombre'])) {
                     <div class="metric-item bg-ventas-semana">
                       <h4><i class="fa fa-calendar"></i> Ventas semana</h4>
                       <?php if (isset($totalv_semana) && $totalv_semana > 0): ?>
-                        <p class="metric-value">Bs. <?php echo number_format($totalv_semana, 2); ?></p>
+                        <p class="metric-value"><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($totalv_semana, 2); ?></p>
                         <?php if (isset($porcentaje_semana_formateado)): ?>
                           <p class="metric-change">
                             <i class="fa fa-arrow-<?php echo $tendencia_semana; ?> <?php echo $clase_semana; ?>"></i>
-                            <?php echo number_format($porcentaje_semana_formateado, 0); ?>% Desde semana pasada
+                            <?php echo $porcentaje_semana_formateado; ?>% Desde semana pasada
                           </p>
                         <?php else: ?>
                           <p class="metric-change">
@@ -212,7 +212,7 @@ if (!isset($_SESSION['nombre'])) {
                           </p>
                         <?php endif; ?>
                       <?php else: ?>
-                        <p class="metric-value">Bs. 0.00</p>
+                        <p class="metric-value"><?php echo htmlspecialchars(PRO_MONEDA); ?> 0.00</p>
                         <p class="metric-change">
                           <i class="fa fa-info-circle"></i> Sin ventas esta semana
                         </p>
@@ -223,11 +223,11 @@ if (!isset($_SESSION['nombre'])) {
                     <div class="metric-item bg-ventas-mes">
                       <h4><i class="fa fa-calendar-check-o"></i> Ventas mes</h4>
                       <?php if (isset($totalv_mes) && $totalv_mes > 0): ?>
-                        <p class="metric-value">Bs. <?php echo number_format($totalv_mes, 2); ?></p>
+                        <p class="metric-value"><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($totalv_mes, 2); ?></p>
                         <?php if (isset($porcentaje_mes_formateado)): ?>
                           <p class="metric-change">
                             <i class="fa fa-arrow-<?php echo $tendencia_mes; ?> <?php echo $clase_mes; ?>"></i>
-                            <?php echo number_format($porcentaje_mes_formateado, 0); ?>% Desde mes pasado
+                            <?php echo $porcentaje_mes_formateado; ?>% Desde mes pasado
                           </p>
                         <?php else: ?>
                           <p class="metric-change">
@@ -235,7 +235,7 @@ if (!isset($_SESSION['nombre'])) {
                           </p>
                         <?php endif; ?>
                       <?php else: ?>
-                        <p class="metric-value">Bs. 0.00</p>
+                        <p class="metric-value"><?php echo htmlspecialchars(PRO_MONEDA); ?> 0.00</p>
                         <p class="metric-change">
                           <i class="fa fa-info-circle"></i> Sin ventas este mes
                         </p>
@@ -302,14 +302,14 @@ if (!isset($_SESSION['nombre'])) {
                                   <?php endif; ?>
                                 </td>
                                 <td class="text-center hidden-xs hidden-sm"><?php echo htmlspecialchars($reg->codigo); ?></td>
-                                <td class="text-right hidden-xs">Bs. <?php echo number_format($reg->precio_actual, 2); ?></td>
+                                <td class="text-right hidden-xs"><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($reg->precio_actual, 2); ?></td>
                                 <td class="text-center">
                                   <span class="badge bg-blue"><?php echo $reg->total_unidades; ?></span>
                                 </td>
                                 <td class="text-center hidden-xs">
                                   <span class="badge bg-green-active"><?php echo $reg->num_ventas; ?></span>
                                 </td>
-                                <td class="text-right">Bs. <?php echo number_format($venta_bruta, 2); ?></td>
+                                <td class="text-right"><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($venta_bruta, 2); ?></td>
                               </tr>
                             <?php
                             } // Fin del while
@@ -321,7 +321,7 @@ if (!isset($_SESSION['nombre'])) {
                               <td class="visible-xs" colspan="1" class="text-right"><strong>TOTALES:</strong></td>
                               <td class="text-center"><strong><?php echo $total_unidades; ?></strong></td>
                               <td class="text-center hidden-xs"><strong><?php echo $total_ventas; ?></strong></td>
-                              <td class="text-right"><strong>Bs. <?php echo number_format($total_bruto, 2); ?></strong></td>
+                              <td class="text-right"><strong><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($total_bruto, 2); ?></strong></td>
                             </tr>
                           <?php
                           } // Fin del if de validación
@@ -365,7 +365,7 @@ if (!isset($_SESSION['nombre'])) {
                           $hay_cliente_hoy = true;
                       ?>
                           <p class="client-name"><?php echo htmlspecialchars($reg->nombre); ?></p>
-                          <p class="client-amount">Compró Bs. <?php echo number_format($reg->total_comprado, 2); ?></p>
+                          <p class="client-amount">Compró <?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($reg->total_comprado, 2); ?></p>
                         <?php
                         }
                       }
@@ -387,7 +387,7 @@ if (!isset($_SESSION['nombre'])) {
                           $hay_cliente_semana = true;
                       ?>
                           <p class="client-name"><?php echo htmlspecialchars($reg->nombre); ?></p>
-                          <p class="client-amount">Compró Bs. <?php echo number_format($reg->total_comprado, 2); ?></p>
+                          <p class="client-amount">Compró <?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($reg->total_comprado, 2); ?></p>
                         <?php
                         }
                       }
@@ -409,7 +409,7 @@ if (!isset($_SESSION['nombre'])) {
                           $hay_cliente_mes = true;
                       ?>
                           <p class="client-name"><?php echo htmlspecialchars($reg->nombre); ?></p>
-                          <p class="client-amount">Compró Bs. <?php echo number_format($reg->total_comprado, 2); ?></p>
+                          <p class="client-amount">Compró <?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($reg->total_comprado, 2); ?></p>
                         <?php
                         }
                       }
@@ -431,7 +431,7 @@ if (!isset($_SESSION['nombre'])) {
                           $hay_cliente_anio = true;
                       ?>
                           <p class="client-name"><?php echo htmlspecialchars($reg->nombre); ?></p>
-                          <p class="client-amount">Compró Bs. <?php echo number_format($reg->total_comprado, 2); ?></p>
+                          <p class="client-amount">Compró <?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($reg->total_comprado, 2); ?></p>
                         <?php
                         }
                       }
@@ -522,7 +522,7 @@ if (!isset($_SESSION['nombre'])) {
                                     </div>
                                   </div>
                                 </td>
-                                <td class="text-right hidden-xs">Bs. <?php echo number_format($reg->precioventa, 2); ?></td>
+                                <td class="text-right hidden-xs"><?php echo htmlspecialchars(PRO_MONEDA); ?> <?php echo number_format($reg->precioventa, 2); ?></td>
                                 <td class="text-center">
                                   <span class="label <?php echo $stock_class; ?>">
                                     <i class="fa <?php echo ($reg->stock <= 0) ? 'fa-times-circle' : 'fa-exclamation-circle'; ?>"></i>

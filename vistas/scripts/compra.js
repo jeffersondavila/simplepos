@@ -1,4 +1,8 @@
-var tabla;
+let tablaCompras;
+let tablaProductos;
+let guardando = false;
+let totalCompra = 0;
+const plantillaCompra = $('#detalles').html();
 
 $(document).on('hidden.bs.modal', '.modal', function () {
     // Corregir el problema de desplazamiento
@@ -13,71 +17,60 @@ $(document).on('hidden.bs.modal', '.modal', function () {
     });
 });
 
-// Función que se ejecuta al inicio
+
 function init() {
     mostrarform(false);
     listar();
 
-    $("#formulario").on("submit", function (e) {
-        guardaryeditar(e);
-    });
-
-    // Cargamos los items al select proveedor
-    $.post("../ajax/compra.php?op=selectProveedor", function (r) {
-        $("#idproveedor").html(r);
-        $('#idproveedor').selectpicker('refresh');
-    });
-}
-
-// Función limpiar
-function limpiar() {
-    $("#idproveedor").val("");
-    $("#proveedor").val("");
-    $("#total_compra").val("");
-    $(".filas").remove();
-    $("#total").html("0");
-
-    // Obtenemos la fecha actual
-    var now = new Date();
-    var day = ("0" + now.getDate()).slice(-2);
-    var month = ("0" + (now.getMonth() + 1)).slice(-2);
-    var today = now.getFullYear() + "-" + (month) + "-" + (day);
-    $("#fecha_hora").val(today);
-}
-
-// Función mostrar formulario
-function mostrarform(flag) {
-    limpiar();
-    if (flag) {
-        $("#listadoregistros").hide();
-        $("#formularioregistros").show();
-        $("#btnagregar").hide();
+    $('#formulario').on('submit', guardarCompra);
+    $('#idsucursal').on('change', actualizarTotales);
+    $('#detalles').on('input', '.filas input', actualizarTotales);
+    $('#myModal').on('show.bs.modal', function (evento) {
+        if (!$('#idsucursal').val()) {
+            evento.preventDefault();
+            return;
+        }
         listarProductos();
+    });
 
-        $("#btnGuardar").hide();
-        $("#btnCancelar").show();
-        detalles = 0;
-        $("#btnAgregarArt").show();
-    } else {
-        $("#listadoregistros").show();
-        $("#formularioregistros").hide();
-        $("#btnagregar").show();
-    }
+    $.post('../ajax/compra.php?op=selectProveedor').done(function (opciones) {
+        $('#idproveedor').html(opciones).prepend(new Option('Seleccione un proveedor', '')).val('').selectpicker('refresh');
+    }).fail(peticion => operaciones.avisarError(peticion));
+    operaciones.sucursales().done(function (opciones) {
+        $('#idsucursal').html(opciones).selectpicker('refresh');
+        seleccionarSucursalUnica();
+        actualizarTotales();
+    }).fail(peticion => operaciones.avisarError(peticion));
 }
 
-// Cancelar form
+function seleccionarSucursalUnica() {
+    const sucursales = $('#idsucursal option').filter(function () { return this.value !== ''; });
+    if (sucursales.length === 1) $('#idsucursal').val(sucursales[0].value).selectpicker('refresh');
+}
+
+function mostrarform(visible) {
+    $('#detalles').html(plantillaCompra);
+    $('#idcompra').val('');
+    $('#idproveedor, #idsucursal').prop('disabled', false).val('').selectpicker('refresh');
+    seleccionarSucursalUnica();
+    $('#referencia-compra').hide().empty();
+    $('#btnAgregarArt, #btnGuardar').show();
+    $('#btnCancelar').prop('disabled', false);
+    $('#listadoregistros, #btnagregar').toggle(!visible);
+    $('#formularioregistros').toggle(visible);
+    actualizarTotales();
+}
+
 function cancelarform() {
-    limpiar();
     mostrarform(false);
 }
 
-// Función listar
 function listar() {
-    tabla = $('#tbllistado').dataTable({
+    tablaCompras = $('#tbllistado').dataTable({
         "responsive": true,
         "autoWidth": false,
         "aProcessing": true,
-        "aServerSide": true,
+        "aServerSide": false,
         dom: 'Bfrtip',
         buttons: [{
             extend: 'collection',
@@ -227,11 +220,15 @@ function listar() {
 }
 
 function listarProductos() {
-    tabla = $('#tblproductos').dataTable({
+    if (tablaProductos) {
+        tablaProductos.ajax.reload();
+        return;
+    }
+    tablaProductos = $('#tblproductos').dataTable({
         "responsive": true,
         "autoWidth": false,
         "aProcessing": true,
-        "aServerSide": true,
+        "aServerSide": false,
         dom: 'Bfrtip',
         buttons: [
             {
@@ -241,6 +238,7 @@ function listarProductos() {
         ],
         "ajax": {
             url: '../ajax/compra.php?op=listarProductos',
+            data: consulta => { consulta.idsucursal = $('#idsucursal').val(); },
             type: "get",
             dataType: "json",
             error: function (e) {
@@ -273,207 +271,106 @@ function listarProductos() {
     }).DataTable();
 }
 
-// Función para guardaryeditar
-function guardaryeditar(e) {
-    e.preventDefault();
-    var formData = new FormData($("#formulario")[0]);
 
+function guardarCompra(evento) {
+    evento.preventDefault();
+    if (guardando || totalCompra === null || !$('#detalles .filas').length) return;
+
+    const datos = new FormData(this);
+    datos.set('idsucursal', $('#idsucursal').val());
+    guardando = true;
+    $('#btnGuardar, #btnCancelar').prop('disabled', true);
     $.ajax({
-        url: "../ajax/compra.php?op=guardaryeditar",
-        type: "POST",
-        data: formData,
+        url: '../ajax/compra.php?op=guardaryeditar',
+        type: 'POST',
         contentType: false,
         processData: false,
-        success: function (datos) {
-            bootbox.alert(datos);
-            mostrarform(false);
-            listar();
-        }
+        data: datos,
+    }).done(function (mensaje) {
+        operaciones.avisar(mensaje);
+        mostrarform(false);
+        tablaCompras.ajax.reload(null, false);
+    }).fail(peticion => operaciones.avisarError(peticion)).always(function () {
+        guardando = false;
+        $('#btnCancelar').prop('disabled', false);
+        actualizarTotales();
     });
-
-    limpiar();
 }
 
 function mostrar(idcompra) {
-    $.post("../ajax/compra.php?op=mostrar", { idcompra: idcompra },
-        function (data, status) {
-            data = JSON.parse(data);
-            mostrarform(true);
-
-            $("#idproveedor").val(data.idproveedor);
-            $("#idproveedor").selectpicker('refresh');
-            $("#fecha_hora").val(data.fecha);
-            $("#idcompra").val(data.idcompra);
-
-            // Ocultar y mostrar los botones
-            $("#btnGuardar").hide();
-            $("#btnCancelar").show();
-            $("#btnAgregarArt").hide();
-        });
-
-    $.post("../ajax/compra.php?op=listarDetalle&id=" + idcompra, function (r) {
-        $("#detalles").html(r);
-    });
+    const cabecera = $.post('../ajax/compra.php?op=mostrar', {idcompra}, null, 'json');
+    const detalle = $.post('../ajax/compra.php?op=listarDetalle&id=' + idcompra);
+    $.when(cabecera, detalle).done(function (cabeceraRespuesta, detalleRespuesta) {
+        const compra = cabeceraRespuesta[0];
+        if (!compra) return;
+        mostrarform(true);
+        $('#idcompra').val(compra.idcompra);
+        $('#idproveedor').val(compra.idproveedor).prop('disabled', true).selectpicker('refresh');
+        $('#idsucursal').prop('disabled', true).selectpicker('refresh');
+        $('#referencia-compra').text([
+            'Compra #' + compra.idcompra, compra.fecha, compra.sucursal || 'Sucursal sin registrar', compra.estado,
+        ].filter(Boolean).join(' · ')).show();
+        $('#detalles').html(detalleRespuesta[0]);
+        $('#btnGuardar, #btnAgregarArt').hide();
+    }).fail(peticion => operaciones.avisarError(peticion));
 }
 
-// Variable de control global
-var procesandoAccion = false;
-
-// Función para anular
 function anular(idcompra) {
-    // Evitar múltiples clics
-    if (procesandoAccion) return;
-    procesandoAccion = true;
-
-    bootbox.confirm({
-        message: "¿Está seguro de anular esta compra?",
-        buttons: {
-            confirm: {
-                label: 'Sí',
-                className: 'btn-success'
-            },
-            cancel: {
-                label: 'No',
-                className: 'btn-danger'
-            }
-        },
-        callback: function (result) {
-            if (result) {
-                $.post("../ajax/compra.php?op=anular", { idcompra: idcompra }, function (e) {
-                    bootbox.alert({
-                        message: e,
-                        callback: function () {
-                            // Forzar recarga completa de la página en lugar de solo la tabla
-                            location.reload();
-                        }
-                    });
-                }).fail(function () {
-                    procesandoAccion = false;
-                    $('body').removeClass('modal-open');
-                    $('.modal-backdrop').remove();
-                });
-            } else {
-                procesandoAccion = false;
-            }
-        }
-    });
+    cambiarEstado(idcompra, 'anular', '¿Está seguro de anular esta compra?');
 }
 
-// Función para activar
 function activar(idcompra) {
-    // Evitar múltiples clics
-    if (procesandoAccion) return;
-    procesandoAccion = true;
+    cambiarEstado(idcompra, 'activar', '¿Está seguro de reactivar esta compra?');
+}
 
-    bootbox.confirm({
-        message: "¿Está seguro de reactivar esta compra?",
-        buttons: {
-            confirm: {
-                label: 'Sí',
-                className: 'btn-success'
-            },
-            cancel: {
-                label: 'No',
-                className: 'btn-danger'
-            }
-        },
-        callback: function (result) {
-            if (result) {
-                $.post("../ajax/compra.php?op=activar", { idcompra: idcompra }, function (e) {
-                    bootbox.alert({
-                        message: e,
-                        callback: function () {
-                            // Forzar recarga completa de la página en lugar de solo la tabla
-                            location.reload();
-                        }
-                    });
-                }).fail(function () {
-                    procesandoAccion = false;
-                    $('body').removeClass('modal-open');
-                    $('.modal-backdrop').remove();
-                });
-            } else {
-                procesandoAccion = false;
-            }
+function cambiarEstado(idcompra, accion, confirmacion) {
+    bootbox.confirm(confirmacion, function (confirmado) {
+        if (confirmado) {
+            $.post('../ajax/compra.php?op=' + accion, {idcompra}).done(function (mensaje) {
+                operaciones.avisar(mensaje);
+                tablaCompras.ajax.reload(null, false);
+            }).fail(peticion => operaciones.avisarError(peticion));
         }
     });
 }
 
-// Variables para trabajar con las compras y sus detalles
-var cont = 0;
-var detalles = 0;
-
-$("#btnGuardar").hide();
-
-function agregarDetalle(idproducto, producto) {
-    // Obtener el precio del producto via AJAX
-    $.post("../ajax/compra.php?op=obtenerPrecioProducto", { idproducto: idproducto }, function (data) {
-        if (data && data.preciocompra) {
-            var cantidad = 1;
-            var precio_compra = parseFloat(data.preciocompra);
-            var subtotal = cantidad * precio_compra;
-
-            var fila = '<tr class="filas" id="fila' + cont + '">' +
-                '<td><button type="button" class="btn btn-danger" onclick="eliminarDetalle(' + cont + ')">X</button></td>' +
-                '<td><input type="hidden" name="idproducto[]" value="' + idproducto + '">' + producto + '</td>' +
-                '<td><input type="number" name="cantidad[]" value="' + cantidad + '" onchange="modificarSubtotales()"></td>' +
-                '<td><input type="number" name="precio_compra[]" value="' + precio_compra.toFixed(2) + '" onchange="modificarSubtotales()"></td>' +
-                '<td><span name="subtotal">' + subtotal.toFixed(2) + '</span></td>' +
-                '</tr>';
-
-            cont++;
-            detalles++;
-            $('#detalles').append(fila);
-            modificarSubtotales();
-            $('#myModal').modal('hide');
-        } else {
-            alert("No se pudo obtener el precio del producto");
-        }
-    }, 'json');
+function agregarDetalle(id, producto, precio) {
+    const fila = $('<tr>').addClass('filas');
+    const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
+    quitar.on('click', function () {
+        fila.remove();
+        actualizarTotales();
+    });
+    $('<td>').append(quitar).appendTo(fila);
+    $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
+    $('<td>').append($('<input type="number" name="cantidad[]" min="1" max="2147483647" required>').val(1)).appendTo(fila);
+    $('<td>').append($('<input type="number" name="precio_compra[]" min="0" step="0.01" required>').val(precio)).appendTo(fila);
+    $('<td>').addClass('subtotal').appendTo(fila);
+    fila.appendTo('#detalles tbody');
+    actualizarTotales();
+    $('#myModal').modal('hide');
 }
 
-function modificarSubtotales() {
-    var cant = document.getElementsByName("cantidad[]");
-    var prec = document.getElementsByName("precio_compra[]");
-    var sub = document.getElementsByName("subtotal");
-
-    for (var i = 0; i < cant.length; i++) {
-        var inpC = cant[i];
-        var inpP = prec[i];
-        var inpS = sub[i];
-
-        inpS.value = inpC.value * inpP.value;
-        document.getElementsByName("subtotal")[i].innerHTML = inpS.value;
-    }
-
-    calcularTotales();
-}
-
-function calcularTotales() {
-    var sub = document.getElementsByName("subtotal");
-    var total = 0.0;
-
-    for (var i = 0; i < sub.length; i++) {
-        total += parseFloat(document.getElementsByName("subtotal")[i].innerHTML);
-    }
-    $("#total").html("S/." + total.toFixed(2));
-    $("#total_compra").val(total.toFixed(2));
-    evaluar();
-}
-
-function evaluar() {
-    if (detalles > 0) {
-        $("#btnGuardar").show();
-    } else {
-        $("#btnGuardar").hide();
-        cont = 0;
-    }
-}
-
-function eliminarDetalle(indice) {
-    $("#fila" + indice).remove();
-    calcularTotales();
-    detalles = detalles - 1;
+function actualizarTotales() {
+    const filas = $('#detalles .filas');
+    let total = 0;
+    let valido = true;
+    filas.each(function () {
+        const fila = $(this);
+        const unidades = Number(fila.find('[name="cantidad[]"]').val());
+        const precio = operaciones.centavos(fila.find('[name="precio_compra[]"]').val());
+        const subtotal = unidades * precio;
+        const lineaValida = Number.isInteger(unidades) && unidades > 0 && unidades <= 2147483647 &&
+            Number.isSafeInteger(subtotal) && subtotal <= operaciones.maxCentavos;
+        fila.find('.subtotal').text(lineaValida ? operaciones.importe(subtotal) : '—');
+        valido = valido && lineaValida;
+        total += subtotal;
+    });
+    totalCompra = valido && total <= operaciones.maxCentavos ? total : null;
+    $('#total').text(totalCompra === null ? 'Revise los importes' : operaciones.importe(totalCompra));
+    $('#idsucursal').prop('disabled', filas.length > 0).selectpicker('refresh');
+    $('#btnAgregarArt').prop('disabled', !$('#idsucursal').val());
+    $('#btnGuardar').prop('disabled', guardando || !filas.length || totalCompra === null);
 }
 
 init();

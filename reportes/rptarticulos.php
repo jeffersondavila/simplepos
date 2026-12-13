@@ -1,76 +1,53 @@
 <?php
-// Activamos almacenamiento en el buffer
-ob_start();
-if (strlen(session_id()) < 1)
-  session_start();
+require_once __DIR__ . '/../config/auth.php';
+requerirPermiso('almacen');
+require_once __DIR__ . '/../modelos/Producto.php';
+require_once __DIR__ . '/PDF_MC_Table.php';
 
-if (!isset($_SESSION['nombre'])) {
-  echo "Debe ingresar al sistema correctamente para visualizar el reporte";
-} else {
-  // Verificar permiso de almacén (según tu tabla de permisos)
-  if ($_SESSION['almacen'] == 1) {
+class InventarioPdf extends PDF_MC_Table
+{
+    public function Header()
+    {
+        $columnas = ['Producto' => 40, 'Categoría' => 28, 'Código' => 24, 'Sucursal' => 30, 'Stock' => 14,
+            'Precio compra' => 27, 'Precio venta' => 27];
 
-    // Incluimos la clase PDF_MC_Table
-    require('PDF_MC_Table.php');
-
-    // Instanciamos la clase para generar el documento PDF
-    $pdf = new PDF_MC_Table();
-
-    // Agregamos la primera página al documento PDF
-    $pdf->AddPage();
-
-    // Configuración inicial
-    $y_axis_initial = 25;
-    $pdf->SetFont('Arial', 'B', 12);
-
-    // Título del reporte
-    $pdf->Cell(40, 6, '', 0, 0, 'C');
-    $pdf->Cell(100, 6, 'LISTA DE PRODUCTOS', 1, 0, 'C');
-    $pdf->Ln(10);
-
-    // Encabezados de columnas
-    $pdf->SetFillColor(232, 232, 232);
-    $pdf->SetFont('Arial', 'B', 10);
-    $pdf->Cell(40, 6, 'Nombre', 1, 0, 'C', 1);
-    $pdf->Cell(30, 6, utf8_decode('Categoría'), 1, 0, 'C', 1);
-    $pdf->Cell(25, 6, 'Codigo', 1, 0, 'C', 1);
-    $pdf->Cell(20, 6, 'Stock', 1, 0, 'C', 1);
-    $pdf->Cell(30, 6, 'P. Compra', 1, 0, 'C', 1);
-    $pdf->Cell(30, 6, 'P. Venta', 1, 0, 'C', 1);
-    $pdf->Cell(20, 6, 'Moneda', 1, 0, 'C', 1);
-    $pdf->Ln();
-
-    // Conexión a la base de datos y consulta
-    require_once "../modelos/Producto.php";
-    $producto = new Producto();
-    $rspta = $producto->listar();
-
-    // Configuración de anchos de columnas
-    $pdf->SetWidths(array(40, 30, 25, 20, 30, 30, 20));
-
-    // Mostrar los registros
-    while ($reg = $rspta->fetch_object()) {
-      $pdf->SetFont('Arial', '', 9);
-      $pdf->Row(array(
-        utf8_decode($reg->nombre),
-        utf8_decode($reg->categoria),
-        $reg->codigo,
-        $reg->stock,
-        number_format($reg->preciocompra, 2),
-        number_format($reg->precioventa, 2),
-        utf8_decode($reg->moneda)
-      ));
+        $this->SetFont('Arial', 'B', 12);
+        $this->Cell(0, 8, 'LISTA DE PRODUCTOS', 0, 1, 'C');
+        $this->Ln(2);
+        $this->SetFont('Arial', 'B', 9);
+        $this->SetFillColor(232, 232, 232);
+        foreach ($columnas as $nombre => $ancho) {
+            $this->Cell($ancho, 6, mb_convert_encoding($nombre, 'Windows-1252', 'UTF-8'), 1, 0, 'C', true);
+        }
+        $this->Ln();
+        $this->SetWidths(array_values($columnas));
+        $this->SetAligns(['L', 'L', 'L', 'L', 'R', 'R', 'R']);
+        $this->SetFont('Arial', '', 9);
     }
 
-    // Pie de página
-    $pdf->Ln(10);
-    $pdf->Cell(0, 10, 'Fecha: ' . date('d/m/Y'), 0, 1, 'R');
-
-    // Mostrar el documento PDF
-    $pdf->Output();
-  } else {
-    echo "No tiene permiso para visualizar el reporte";
-  }
+    public function Footer()
+    {
+        $this->SetY(-12);
+        $this->SetFont('Arial', '', 8);
+        $this->Cell(95, 5, date('d/m/Y'));
+        $this->Cell(95, 5, mb_convert_encoding('Página ' . $this->PageNo() . '/{nb}', 'Windows-1252', 'UTF-8'), 0, 0, 'R');
+    }
 }
 
-ob_end_flush();
+$pdf = new InventarioPdf();
+$pdf->SetTitle('Inventario de productos', true);
+$pdf->AliasNbPages();
+$pdf->AddPage();
+$registros = (new Producto())->listar();
+
+while ($reg = $registros->fetch_object()) {
+    $valores = [
+        $reg->nombre, $reg->categoria, $reg->codigo, $reg->sucursal, (string) $reg->stock,
+        PRO_MONEDA . ' ' . number_format($reg->preciocompra, 2),
+        PRO_MONEDA . ' ' . number_format($reg->precioventa, 2),
+    ];
+    $pdf->Row(array_map(static function ($valor) {
+        return mb_convert_encoding($valor, 'Windows-1252', 'UTF-8');
+    }, $valores));
+}
+$pdf->Output('I', 'Inventario.pdf');

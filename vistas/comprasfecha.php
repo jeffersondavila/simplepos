@@ -44,6 +44,7 @@ if ($_SESSION['consultac'] == 1) {
                         <th>Proveedor</th>
                         <th>Total</th>
                         <th>Estado</th>
+                        <th>Sucursal</th>
                       </thead>
                       <tbody></tbody>
                     </table>

@@ -69,7 +69,18 @@ switch ($_GET["op"]) {
         echo json_encode($results);
         break;
         
+    case 'selectOperacion':
+        requerirAlgunPermiso(['ventas', 'compras', 'almacen']);
+        $sucursales = $sucursal->select();
+        echo '<option value="">Seleccione una sucursal</option>';
+        while ($reg = $sucursales->fetch_object()) {
+            echo '<option value="' . (int) $reg->idsucursal . '">' .
+                htmlspecialchars($reg->empresa . ' / ' . $reg->nombre) . '</option>';
+        }
+        break;
+
     case 'selectEmpresa':
+        requerirPermiso('configuracion');
         require_once "../modelos/Empresa.php";
         $empresa = new Empresa();
         $rspta = $empresa->select();
@@ -80,6 +91,7 @@ switch ($_GET["op"]) {
         break;
         
     case 'listarPorEmpresa':
+        requerirPermiso('configuracion');
         $idempresa = isset($_POST["idempresa"]) ? limpiarCadena($_POST["idempresa"]) : "";
         $rspta = $sucursal->listarPorEmpresa($idempresa);
         echo '<option value="">Seleccione una sucursal</option>';

@@ -90,9 +90,9 @@ Además:
 
 ## Lógica de Negocio Clave
 
-- **Gestión de stock:** El stock aumenta con compras (`compra`) y disminuye con ventas (`venta`). Ambos módulos revierten el stock al anular.
-- **Ventas:** Soportan múltiples métodos de pago por transacción. Los detalles de pago se almacenan por separado en `pagos_venta`. Las ventas no pueden editarse después de creadas — solo anularse (ANULADO).
-- **Traspasos:** El módulo `traspaso` mueve stock entre sucursales (`sucursal`).
+- **Gestión de stock:** Las compras y ventas operan en una sola sucursal. Las escrituras de operaciones, movimientos y anulaciones se ejecutan en transacciones InnoDB. Si una anulación deja stock negativo, se revierte toda la operación. Los ajustes manuales de la ficha guardan el saldo anterior, el nuevo y su responsable.
+- **Ventas:** `Importe.php` calcula en centavos. El descuento se captura por unidad y se guarda por renglón. La suma de `pagos_venta.monto` coincide con el total en ventas nuevas. El efectivo recibido y el cambio se guardan por separado. Los tickets utilizan el total registrado.
+- **Traspasos:** Al completar una solicitud pendiente, se descuenta el stock de origen y se abona el mismo código en destino. Se crea la ficha en destino si hace falta. Una solicitud pendiente no reserva existencias.
 - **Personas:** Clientes y proveedores comparten la tabla `persona`, distinguidos por `tipopersona`.
 - **Escritorio:** `vistas/escritorio.php` ejecuta consultas analíticas a través de `modelos/Consultas.php` para los mejores clientes, productos más/menos vendidos y comparaciones por período.
 
