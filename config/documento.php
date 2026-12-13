@@ -15,14 +15,25 @@ function cuiSinEspacios(string $numero): ?string
     return preg_match('/\A[0-9]{13}\z/', $digitos) ? $digitos : null;
 }
 
-function prepararDocumento(string $tipo, string $numero, ?array $actual = null, bool $admiteConsumidorFinal = false): string
-{
+function prepararDocumento(
+    string $tipo,
+    string $numero,
+    ?array $actual = null,
+    bool $admiteConsumidorFinal = false,
+    bool $documentoOpcional = false
+): string {
+    if ($admiteConsumidorFinal && $tipo === 'CF') {
+        return 'CF';
+    }
     if ($actual && $actual['tipodocumento'] === $tipo && $actual['numdocumento'] === $numero) {
         return $numero;
     }
 
-    if (!isset(tiposDocumento($admiteConsumidorFinal)[$tipo])) {
+    if (!isset(tiposDocumento($admiteConsumidorFinal)[$tipo]) && !($documentoOpcional && $tipo === '')) {
         throw new DomainException('Seleccione un tipo de documento válido.');
+    }
+    if ($documentoOpcional && $numero === '') {
+        return '';
     }
     if ($numero === '' || mb_strlen($numero) > 20) {
         throw new DomainException('Ingrese un número de documento de hasta 20 caracteres.');
@@ -31,8 +42,5 @@ function prepararDocumento(string $tipo, string $numero, ?array $actual = null, 
     if ($tipo === 'DPI') {
         return cuiSinEspacios($numero) ?? throw new DomainException('Ingrese los 13 dígitos del CUI que aparece en el DPI.');
     }
-    if ($tipo === 'CF' && strtoupper($numero) !== 'CF') {
-        throw new DomainException('Use CF para consumidor final.');
-    }
-    return $tipo === 'CF' ? 'CF' : $numero;
+    return $numero;
 }

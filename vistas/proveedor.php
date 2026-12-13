@@ -52,16 +52,11 @@ if (!isset($_SESSION['nombre'])) {
                     </div>
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                      <label for="apellidopaterno">Apellido Paterno <span class="text-danger">(*)</span></label>
-                      <input class="form-control" type="text" name="apellidopaterno" id="apellidopaterno" maxlength="100" placeholder="Apellido paterno" required>
+                      <label for="apellidopaterno">Apellido <span class="text-danger">(*)</span></label>
+                      <input class="form-control" type="text" name="apellidopaterno" id="apellidopaterno" maxlength="100" placeholder="Apellido" required>
                     </div>
 
-                    <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                      <label for="apellidomaterno">Apellido Materno</label>
-                      <input class="form-control" type="text" name="apellidomaterno" id="apellidomaterno" maxlength="100" placeholder="Apellido materno">
-                    </div>
-
-                    <?php require __DIR__ . '/partials/documento.php'; ?>
+                    <?php $documentoOpcional = true; require __DIR__ . '/partials/documento.php'; ?>
 
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
                       <label for="direccion">Dirección</label>

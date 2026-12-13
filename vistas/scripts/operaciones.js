@@ -55,8 +55,10 @@ const operaciones = {
         $numero.attr('placeholder', ejemplos[tipo] || 'Número de documento')
             .attr('inputmode', tipo === 'DPI' ? 'numeric' : 'text')
             .prop('readOnly', esConsumidorFinal);
-        if (cambioDeTipo && (esConsumidorFinal || $numero.val() === 'CF')) {
-            $numero.val(esConsumidorFinal ? 'CF' : '');
+        if (esConsumidorFinal) {
+            $numero.val('CF');
+        } else if (cambioDeTipo && $numero.val() === 'CF') {
+            $numero.val('');
         }
     },
 

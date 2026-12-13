@@ -24,7 +24,7 @@ class Persona
     public function editar($idpersona, $tipopersona, $nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento, $direccion, $telefono, $email)
     {
         // Preparar los valores para la consulta SQL
-        $apellidomaterno_val = $apellidomaterno === NULL ? "NULL" : "'$apellidomaterno'";
+        $apellidomaterno_val = $apellidomaterno === null ? 'apellidomaterno' : "'$apellidomaterno'";
         $direccion_val = $direccion === NULL ? "NULL" : "'$direccion'";
         $telefono_val = $telefono === NULL ? "NULL" : "'$telefono'";
         $email_val = $email === NULL ? "NULL" : "'$email'";

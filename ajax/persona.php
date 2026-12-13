@@ -11,7 +11,7 @@ $idpersona = isset($_POST["idpersona"]) ? limpiarCadena($_POST["idpersona"]) : "
 $tipopersona = isset($_POST["tipopersona"]) ? limpiarCadena($_POST["tipopersona"]) : "";
 $nombre = isset($_POST["nombre"]) ? limpiarCadena($_POST["nombre"]) : "";
 $apellidopaterno = isset($_POST["apellidopaterno"]) ? limpiarCadena($_POST["apellidopaterno"]) : "";
-$apellidomaterno = isset($_POST["apellidomaterno"]) ? limpiarCadena($_POST["apellidomaterno"]) : "";
+$apellidomaterno = isset($_POST["apellidomaterno"]) ? limpiarCadena($_POST["apellidomaterno"]) : null;
 $direccion = isset($_POST["direccion"]) ? limpiarCadena($_POST["direccion"]) : "";
 $telefono = isset($_POST["telefono"]) ? limpiarCadena($_POST["telefono"]) : "";
 $email = isset($_POST["email"]) ? limpiarCadena($_POST["email"]) : "";
@@ -23,17 +23,23 @@ switch ($_GET["op"]) {
         $tipo = trim((string) filter_input(INPUT_POST, 'tipodocumento'));
         $numero = trim((string) filter_input(INPUT_POST, 'numdocumento'));
         $actual = $idpersona ? $persona->mostrar((int) $idpersona) : null;
+        $esCliente = $tipopersona === 'Cliente';
         try {
-            $numdocumento = limpiarCadena(prepararDocumento($tipo, $numero, $actual, $tipopersona === 'Cliente'));
+            $numdocumento = limpiarCadena(prepararDocumento(
+                $tipo,
+                $numero,
+                $actual,
+                admiteConsumidorFinal: $esCliente,
+                documentoOpcional: $tipopersona === 'Proveedor'
+            ));
         } catch (DomainException $error) {
             http_response_code(422);
             echo $error->getMessage();
             break;
         }
         $tipodocumento = limpiarCadena($tipo);
-        // Verificar si el documento ya existe
-        $documento_existe = $persona->verificarDocumento($numdocumento, $idpersona);
-        if ($documento_existe->num_rows > 0) {
+        $esConsumidorFinal = $esCliente && $tipo === 'CF';
+        if ($numdocumento !== '' && !$esConsumidorFinal && $persona->verificarDocumento($numdocumento, $idpersona)->num_rows > 0) {
             echo "El número de documento ya está registrado";
         } else {
             // Verificar si el correo ya existe (solo si no está vacío)

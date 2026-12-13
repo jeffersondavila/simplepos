@@ -14,7 +14,6 @@ function init() {
 function limpiar() {
    $("#nombre").val("");
    $("#apellidopaterno").val("");
-   $("#apellidomaterno").val("");
    operaciones.cargarDocumento();
    $("#direccion").val("");
    $("#telefono").val("");
@@ -239,7 +238,6 @@ function mostrar(idpersona) {
 
          $("#nombre").val(data.nombre);
          $("#apellidopaterno").val(data.apellidopaterno);
-         $("#apellidomaterno").val(data.apellidomaterno);
          operaciones.cargarDocumento(data.tipodocumento, data.numdocumento);
          $("#direccion").val(data.direccion);
          $("#telefono").val(data.telefono);
