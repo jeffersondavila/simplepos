@@ -71,7 +71,7 @@ if (!isset($_SESSION["nombre"])) {
                                         <textarea class="form-control" name="observaciones" id="observaciones" rows="3" placeholder="Observaciones adicionales"></textarea>
                                     </div>
 
-                                    <div class="col-lg-12 col-sm-12 col-md-12 col-xs-12">
+                                    <div class="col-lg-12 col-sm-12 col-md-12 col-xs-12 table-responsive">
                                         <table id="detalles" class="table table-striped table-bordered table-condensed table-hover">
                                             <thead style="background-color:#A9D0F5">
                                                 <th>Opciones</th>
@@ -85,10 +85,11 @@ if (!isset($_SESSION["nombre"])) {
                                     </div>
 
                                     <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
-                                        <button class="btn btn-primary" type="button" id="btnAgregarProducto"><i class="fa fa-plus"></i> Agregar Productos</button>
-                                        <button class="btn btn-default" id="btnEscanearQr" type="button" data-toggle="modal" data-target="#modalLectorQr" aria-haspopup="dialog" disabled>
+                                        <button class="btn btn-primary" type="button" id="btnAgregarProducto" data-toggle="modal" data-target="#myModal"><i class="fa fa-plus"></i> Agregar Productos</button>
+                                        <button class="btn btn-default" id="btnEscanearQr" type="button" data-toggle="modal" data-target="#modalLectorQr" aria-haspopup="dialog">
                                             <i class="fa fa-camera" aria-hidden="true"></i> Escanear QR
                                         </button>
+                                        <p id="ayudaSucursalArticulos" class="help-block">Selecciona la sucursal de origen para agregar artículos.</p>
                                     </div>
 
                                     <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
@@ -102,13 +103,13 @@ if (!isset($_SESSION["nombre"])) {
                             </div>
                             <!-- Modal -->
                             <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
-                                <div class="modal-dialog" style="width: 70% !important;">
+                                <div class="modal-dialog modal-lg">
                                     <div class="modal-content">
                                         <div class="modal-header">
                                             <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
                                             <h4 class="modal-title" id="myModalLabel">Seleccione un producto</h4>
                                         </div>
-                                        <div class="modal-body">
+                                        <div class="modal-body table-responsive">
                                             <table id="tblproductos" class="table table-striped table-bordered table-condensed table-hover">
                                                 <thead>
                                                     <th>Opciones</th>

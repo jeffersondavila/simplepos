@@ -22,7 +22,7 @@ try {
                 $_POST['idsucursal'] ?? null,
                 $_POST['idproducto'] ?? [],
                 $_POST['cantidad'] ?? [],
-                $_POST['precioventa'] ?? [],
+                $_POST['precio_esperado'] ?? $_POST['precioventa'] ?? null,
                 $_POST['descuento'] ?? [],
                 $_POST['metodopago'] ?? '',
                 $_POST['pagos_detalle'] ?? []

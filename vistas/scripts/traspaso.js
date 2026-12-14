@@ -11,11 +11,7 @@ function init() {
     $('#formulario').on('submit', guardarTraspaso);
     $('#idsucursal_origen, #idsucursal_destino').on('change', actualizarFormulario);
     $('#idsucursal_destino').on('change', lectorQr.cerrar);
-    $('#btnAgregarProducto').on('click', function () {
-        if (!$('#idsucursal_origen').val()) return;
-        $('#myModal').modal('show');
-        listarProductos();
-    });
+    operaciones.prepararCatalogo('#idsucursal_origen', listarProductos);
 
     operaciones.sucursales().done(function (opciones) {
         $('#idsucursal_origen, #idsucursal_destino').html(opciones).selectpicker('refresh');
@@ -46,7 +42,7 @@ function actualizarFormulario() {
 
     const hayProductos = $('#detalles tbody tr').length > 0;
     $('#idsucursal_origen').prop('disabled', hayProductos).selectpicker('refresh');
-    $('#btnAgregarProducto, #btnEscanearQr').prop('disabled', guardando || !origen || !destino.val());
+    operaciones.actualizarAccionesArticulos(origen, guardando);
     $('#btnGuardar').prop('disabled', guardando || !origen || !destino.val() || !hayProductos);
 }
 
@@ -301,6 +297,7 @@ function enviarTraspaso(idtraspaso, accion, destino) {
 
 function listarProductos() {
     if (tablaProductos) {
+        tablaProductos.clear().draw();
         tablaProductos.ajax.reload();
         return;
     }
@@ -341,7 +338,7 @@ function agregarUnidadProducto(id, producto, stock) {
     $('<td>').append(quitar).appendTo(fila);
     $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
     $('<td>').addClass('stock-actual').text(stock).appendTo(fila);
-    $('<td>').append($('<input name="cantidad[]" type="number" min="1" required>').attr('max', stock).val(1)).appendTo(fila);
+    $('<td>').append(operaciones.cantidadArticulo(producto, stock)).appendTo(fila);
     fila.appendTo('#detalles tbody');
     actualizarFormulario();
     return 1;

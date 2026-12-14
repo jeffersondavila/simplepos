@@ -2,7 +2,6 @@ var tabla;
 
 // Función que se ejecuta al inicio
 function init() {
-    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
     mostrarform(false);
     listar();
 
@@ -325,9 +324,7 @@ function mostrarQrArticulo(codigo) {
     seccion.find('img').remove();
     if (!codigo.trim()) return;
 
-    const qr = qrcode(0, 'M');
-    qr.addData(codigo);
-    qr.make();
+    const qr = operaciones.qrArticulo(codigo);
     $('<img>', { id: 'qrArticulo', class: 'img-responsive', alt: 'Código QR del artículo' })
         .one('load', () => seccion.removeClass('hidden'))
         .attr('src', qr.createDataURL(5))

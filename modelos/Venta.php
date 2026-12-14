@@ -10,48 +10,44 @@ class Venta
             WHERE estado = 1 AND codigo IS NOT NULL ORDER BY id_metodo');
     }
 
-    public function insertar($idcliente, $idusuario, $idsucursal, $idproducto, $cantidad, $precioventa, $descuento, $metodo, $pagos)
+    public function insertar($idcliente, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados, $descuento, $metodo, $pagos)
     {
         $lineas = Inventario::leerLineas($idproducto, $cantidad);
-        if (!is_array($precioventa) || !is_array($descuento) ||
-            array_keys($lineas) !== array_keys($precioventa) || array_keys($lineas) !== array_keys($descuento)) {
-            throw new DomainException('Complete los precios y descuentos de todos los productos.');
+        if (!is_array($descuento) || array_keys($lineas) !== array_keys($descuento)) {
+            throw new DomainException('Complete los descuentos de todos los productos.');
         }
 
-        $bruto = 0;
-        $descuentos = 0;
-        foreach ($lineas as $indice => &$linea) {
-            $precio = Importe::centavos($precioventa[$indice]);
-            $descuentoUnitario = Importe::centavos($descuento[$indice]);
-            if ($descuentoUnitario > $precio) {
-                throw new DomainException('El descuento por unidad no puede superar el precio.');
-            }
-
-            $bruto = Importe::sumarLinea($bruto, $linea['cantidad'], $precio);
-            $descuentoLinea = $linea['cantidad'] * $descuentoUnitario;
-            $descuentos += $descuentoLinea;
-            $linea['precio'] = Importe::decimal($precio);
-            $linea['descuento'] = Importe::decimal($descuentoLinea);
-        }
-        unset($linea);
-
-        $total = $bruto - $descuentos;
-        if ($total <= 0) {
-            throw new DomainException('El total de la venta debe ser mayor a cero.');
-        }
-
-        return ejecutarTransaccion(function () use ($idcliente, $idusuario, $idsucursal, $lineas, $metodo, $pagos, $total) {
+        return ejecutarTransaccion(function () use ($idcliente, $idusuario, $idsucursal, $lineas, $preciosEsperados, $descuento, $metodo, $pagos) {
             $cliente = ejecutarPreparadaFila("SELECT idpersona FROM persona WHERE idpersona = ? AND tipopersona = 'Cliente' AND estado = 1", [$idcliente]);
             if (!$cliente) {
                 throw new DomainException('Seleccione un cliente activo.');
             }
 
-            $pagosAplicados = $this->prepararPagos($metodo, $pagos, $total);
             $movimientos = Inventario::cantidadesPorProducto($lineas, -1);
             $productos = Inventario::bloquearProductos(array_keys($movimientos));
             $sucursal = Inventario::sucursalProductos($productos, $idsucursal);
-            Inventario::mover($movimientos);
+            $precios = Inventario::preciosVigentes($productos, $lineas, 'precioventa', $preciosEsperados);
+            $bruto = 0;
+            $descuentos = 0;
+            $descuentosPorLinea = [];
+            foreach ($lineas as $indice => $linea) {
+                $precio = $precios[$linea['idproducto']];
+                $descuentoUnitario = Importe::centavos($descuento[$indice]);
+                if ($descuentoUnitario > $precio) {
+                    throw new DomainException('El descuento por unidad no puede superar el precio.');
+                }
+                $bruto = Importe::sumarLinea($bruto, $linea['cantidad'], $precio);
+                $descuentoLinea = $linea['cantidad'] * $descuentoUnitario;
+                $descuentos += $descuentoLinea;
+                $descuentosPorLinea[$indice] = Importe::decimal($descuentoLinea);
+            }
+            $total = $bruto - $descuentos;
+            if ($total <= 0) {
+                throw new DomainException('El total de la venta debe ser mayor a cero.');
+            }
 
+            $pagosAplicados = $this->prepararPagos($metodo, $pagos, $total);
+            Inventario::mover($movimientos);
             $nombresPago = array_column($pagosAplicados, 'nombre');
             $idventa = insertarYObtenerId(
                 'INSERT INTO venta (idcliente, idusuario, idsucursal, totalventa, metodopago, fechacreacion, estado)
@@ -59,11 +55,11 @@ class Venta
                 [$idcliente, $idusuario, $sucursal, Importe::decimal($total), implode(' + ', $nombresPago)]
             );
 
-            foreach ($lineas as $linea) {
+            foreach ($lineas as $indice => $linea) {
                 guardarCambio(
                     'INSERT INTO detalleventa (idventa, idproducto, cantidad, precioventa, descuento, fechacreacion, estado)
                      VALUES (?, ?, ?, ?, ?, NOW(), 1)',
-                    [$idventa, $linea['idproducto'], $linea['cantidad'], $linea['precio'], $linea['descuento']]
+                    [$idventa, $linea['idproducto'], $linea['cantidad'], Importe::decimal($precios[$linea['idproducto']]), $descuentosPorLinea[$indice]]
                 );
             }
             foreach ($pagosAplicados as $pago) {

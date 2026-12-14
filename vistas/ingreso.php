@@ -89,10 +89,11 @@ if (!isset($_SESSION['nombre'])) {
                             <button class="btn btn-info" id="btnAgregarArt" type="button" data-toggle="modal" data-target="#myModal">
                               <i class="fa fa-plus"></i> Agregar Productos
                             </button>
-                            <button class="btn btn-default" id="btnEscanearQr" type="button" data-toggle="modal" data-target="#modalLectorQr" aria-haspopup="dialog" disabled>
+                            <button class="btn btn-default" id="btnEscanearQr" type="button" data-toggle="modal" data-target="#modalLectorQr" aria-haspopup="dialog">
                               <i class="fa fa-camera" aria-hidden="true"></i> Escanear QR
                             </button>
                           </div>
+                          <p id="ayudaSucursalArticulos" style="margin: 8px 0 0;">Selecciona la sucursal de la compra para agregar artículos.</p>
                         </div>
                         <div class="panel-body table-responsive">
                           <table id="detalles" class="table table-striped table-bordered table-condensed table-hover">

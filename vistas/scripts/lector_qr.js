@@ -3,12 +3,50 @@ function crearLectorQr(operacion, selectorSucursal, agregarProducto) {
     const video = modal.find('video')[0];
     const estado = $('#estadoLectorQr');
     const sucursal = $(selectorSucursal);
+    const selectorCamara = $('#camaraQr');
+    const controlCamara = $('#selectorCamaraQr');
     const lienzo = document.createElement('canvas');
     const contexto = lienzo.getContext('2d', { willReadFrequently: true });
     let sesion = null;
+    let audio = null;
 
     function mostrarEstado(mensaje, clase = '') {
         estado.removeClass('text-success text-danger').addClass(clase).text(mensaje);
+    }
+
+    function prepararSonido() {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        try {
+            audio ??= new AudioContext();
+            if (audio.state !== 'running') audio.resume().catch(() => {});
+        } catch {
+            audio = null;
+        }
+    }
+
+    function sonarLectura() {
+        if (audio?.state !== 'running') return;
+        try {
+            const inicio = audio.currentTime;
+            const fin = inicio + 0.11;
+            const tono = audio.createOscillator();
+            const volumen = audio.createGain();
+            tono.frequency.value = 1000;
+            volumen.gain.setValueAtTime(0, inicio);
+            volumen.gain.linearRampToValueAtTime(0.18, inicio + 0.008);
+            volumen.gain.linearRampToValueAtTime(0, fin);
+            tono.connect(volumen);
+            volumen.connect(audio.destination);
+            tono.addEventListener('ended', function () {
+                tono.disconnect();
+                volumen.disconnect();
+            }, { once: true });
+            tono.start(inicio);
+            tono.stop(fin);
+        } catch {
+            // El aviso visual de la lectura sigue disponible.
+        }
     }
 
     function detenerFlujo(flujo) {
@@ -81,6 +119,7 @@ function crearLectorQr(operacion, selectorSucursal, agregarProducto) {
             try {
                 const cantidad = agregarProducto(producto);
                 mostrarEstado(`${producto.nombre} · ${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'}`, 'text-success');
+                sonarLectura();
             } catch (error) {
                 mostrarEstado(error.message, 'text-danger');
             }
@@ -93,10 +132,29 @@ function crearLectorQr(operacion, selectorSucursal, agregarProducto) {
         });
     }
 
-    async function iniciar(lectura) {
+    async function mostrarCamaras(lectura, actual) {
+        const dispositivos = await navigator.mediaDevices.enumerateDevices?.().catch(() => null);
+        if (sesion !== lectura || !dispositivos) return;
+
+        const camaras = dispositivos.filter(dispositivo => dispositivo.kind === 'videoinput' && dispositivo.deviceId);
+        selectorCamara.empty();
+        controlCamara.toggleClass('hidden', camaras.length < 2);
+        if (camaras.length < 2) return;
+
+        const seleccionada = camaras.some(camara => camara.deviceId === actual) ? actual : '';
+        if (!seleccionada) {
+            selectorCamara.append(new Option('Cámara actual', ''));
+        }
+        camaras.forEach((camara, indice) => {
+            selectorCamara.append(new Option(camara.label || 'Cámara ' + (indice + 1), camara.deviceId));
+        });
+        selectorCamara.val(seleccionada).prop('disabled', false);
+    }
+
+    async function iniciar(lectura, dispositivo = '') {
         if (!lectura) return;
         if (!window.isSecureContext) {
-            mostrarEstado('Abre el sistema por HTTPS para usar la cámara.', 'text-danger');
+            mostrarEstado('Abre el sistema por HTTPS para usar la cámara. Puedes agregar los artículos manualmente.', 'text-danger');
             return;
         }
         if (!navigator.mediaDevices?.getUserMedia || !contexto || typeof window.jsQR !== 'function') {
@@ -104,8 +162,10 @@ function crearLectorQr(operacion, selectorSucursal, agregarProducto) {
             return;
         }
 
+        selectorCamara.prop('disabled', true);
         try {
-            const flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+            const opciones = dispositivo ? { deviceId: { exact: dispositivo } } : { facingMode: { ideal: 'environment' } };
+            const flujo = await navigator.mediaDevices.getUserMedia({ video: opciones, audio: false });
             if (sesion !== lectura) {
                 detenerFlujo(flujo);
                 return;
@@ -114,34 +174,60 @@ function crearLectorQr(operacion, selectorSucursal, agregarProducto) {
             flujo.getVideoTracks().forEach(pista => pista.addEventListener('ended', function () {
                 if (sesion !== lectura) return;
                 detener();
-                mostrarEstado('Se desconectó la cámara. Vuelve a abrir el lector.', 'text-danger');
+                selectorCamara.prop('disabled', false);
+                mostrarEstado('Se desconectó la cámara. Elige otra cámara o vuelve a abrir el lector.', 'text-danger');
             }, { once: true }));
             $(video).removeClass('hidden');
             await video.play();
             if (sesion !== lectura) return;
             mostrarEstado('Acerca el QR a la cámara.');
             programar(lectura);
+            selectorCamara.prop('disabled', false);
+            mostrarCamaras(lectura, flujo.getVideoTracks()[0]?.getSettings().deviceId || dispositivo);
         } catch (error) {
             if (sesion !== lectura) return;
             detener();
+            selectorCamara.prop('disabled', false);
             const mensajes = {
                 NotAllowedError: 'Permite el acceso a la cámara y vuelve a abrir el lector.',
                 NotFoundError: 'Conecta una cámara y vuelve a abrir el lector.',
                 NotReadableError: 'Revisa si otra aplicación está usando la cámara y vuelve a intentarlo.',
+                OverconstrainedError: 'La cámara elegida ya no está disponible. Elige otra cámara o vuelve a abrir el lector.',
             };
             mostrarEstado(mensajes[error.name] || 'No se pudo iniciar la cámara.', 'text-danger');
         }
     }
 
     modal.on('show.bs.modal', function (evento) {
-        const seleccionada = sucursal.val();
-        if (!seleccionada || $('#btnEscanearQr').prop('disabled')) {
+        const seleccionada = operaciones.sucursalParaArticulos(selectorSucursal);
+        if (!seleccionada) {
             evento.preventDefault();
             return;
         }
+        controlCamara.addClass('hidden');
+        selectorCamara.empty();
         sesion = { sucursal: seleccionada, ultimoCodigo: null, fotogramasSinCodigo: 0 };
+        prepararSonido();
         mostrarEstado('Activando cámara…');
-    }).on('shown.bs.modal', () => iniciar(sesion)).on('hide.bs.modal', detener);
+    }).on('shown.bs.modal', () => iniciar(sesion)).on('hide.bs.modal', function () {
+        detener();
+        audio?.close?.().catch(() => {});
+        audio = null;
+    });
+    selectorCamara.on('change', function () {
+        if (!this.value) return;
+        const ultimoCodigo = sesion?.peticion ? null : sesion?.ultimoCodigo;
+        detener();
+        sesion = { sucursal: sucursal.val(), ultimoCodigo, fotogramasSinCodigo: 0 };
+        mostrarEstado('Cambiando de cámara…');
+        iniciar(sesion, this.value);
+    });
+    $('#agregarManualQr').on('click', function () {
+        modal.one('hidden.bs.modal', () => setTimeout(() => {
+            document.querySelector('#btnAgregarArt, #btnAgregarProducto').click();
+        }, 0));
+        cerrar();
+    });
     sucursal.on('change', cerrar);
     $(window).on('pagehide', cerrar);
 

@@ -85,6 +85,58 @@ const operaciones = {
         this.avisar(peticion.status === 422 ? peticion.responseText : 'No se pudo completar la operación.');
     },
 
+    avisarErrorAlGuardar(peticion) {
+        const respuesta = peticion.responseJSON;
+        if (peticion.status !== 409 || !respuesta?.precios) {
+            this.avisarError(peticion);
+            return;
+        }
+        Object.entries(respuesta.precios).forEach(([id, precio]) => {
+            $('#producto-' + id).find('[name="precio_esperado[]"]').val(precio);
+        });
+        this.avisar(respuesta.mensaje);
+    },
+
+    sucursalParaArticulos(selectorSucursal) {
+        const sucursal = $(selectorSucursal);
+        if (!sucursal.val()) {
+            const control = sucursal.closest('.bootstrap-select').find('button.dropdown-toggle')[0] || sucursal[0];
+            control.focus();
+        }
+        return sucursal.val();
+    },
+
+    prepararCatalogo(selectorSucursal, cargarProductos) {
+        $('#myModal').on('show.bs.modal', evento => {
+            if (this.sucursalParaArticulos(selectorSucursal)) cargarProductos();
+            else evento.preventDefault();
+        }).on('shown.bs.modal', () => $('#tblproductos').DataTable().columns.adjust());
+    },
+
+    actualizarAccionesArticulos(haySucursal, guardando) {
+        $('#ayudaSucursalArticulos').toggle(!haySucursal);
+        $('#btnAgregarArt, #btnAgregarProducto, #btnEscanearQr').prop('disabled', guardando);
+    },
+
+    cantidadArticulo(nombre, maximo = 2147483647) {
+        return $('<input type="number" name="cantidad[]" class="form-control input-sm" inputmode="numeric" min="1" step="1" required>')
+            .css('width', '7em').attr({ max: maximo, 'aria-label': 'Cantidad de ' + nombre }).val(1);
+    },
+
+    precioCatalogo(precio, etiqueta) {
+        const centavos = this.centavos(precio);
+        return $('<input type="text" name="precio_esperado[]" class="form-control input-sm" readonly>')
+            .css('width', '8em').attr('aria-label', etiqueta).val(Number.isInteger(centavos) ? this.decimal(centavos) : precio);
+    },
+
+    qrArticulo(codigo) {
+        qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+        const qr = qrcode(0, 'M');
+        qr.addData(codigo);
+        qr.make();
+        return qr;
+    },
+
     agregarDesdeCatalogo(agregar) {
         try {
             agregar();

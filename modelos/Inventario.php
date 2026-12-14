@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/Conexion.php';
+require_once __DIR__ . '/../config/Importe.php';
+require_once __DIR__ . '/../config/PreciosActualizados.php';
 
 final class Inventario
 {
@@ -86,6 +88,29 @@ final class Inventario
                 throw new DomainException('Seleccione una sucursal activa de una empresa activa.');
             }
         }
+    }
+
+    public static function preciosVigentes(array $productos, array $lineas, string $campo, $esperados): array
+    {
+        $precios = array_map(static fn(array $producto) => Importe::centavos($producto[$campo]), $productos);
+        if ($esperados === null) {
+            return $precios;
+        }
+        if (!is_array($esperados) || array_keys($esperados) !== array_keys($lineas)) {
+            throw new DomainException('Vuelva a cargar los artículos para consultar sus precios vigentes.');
+        }
+
+        $actualizados = [];
+        foreach ($lineas as $indice => $linea) {
+            $id = $linea['idproducto'];
+            if ($precios[$id] !== Importe::centavos($esperados[$indice])) {
+                $actualizados[$id] = Importe::decimal($precios[$id]);
+            }
+        }
+        if ($actualizados) {
+            throw new PreciosActualizados($actualizados);
+        }
+        return $precios;
     }
 
     public static function saldos(array $productos, array $movimientos): array

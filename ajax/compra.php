@@ -20,7 +20,7 @@ try {
                 $_POST['idsucursal'] ?? null,
                 $_POST['idproducto'] ?? [],
                 $_POST['cantidad'] ?? [],
-                $_POST['precio_compra'] ?? []
+                $_POST['precio_esperado'] ?? $_POST['precio_compra'] ?? null
             );
             echo 'Compra registrada correctamente';
             break;

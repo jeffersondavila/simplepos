@@ -4,22 +4,10 @@ require_once __DIR__ . '/../config/Importe.php';
 
 class Compra
 {
-    public function insertar($idproveedor, $idusuario, $idsucursal, $idproducto, $cantidad, $preciocompra): void
+    public function insertar($idproveedor, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados): void
     {
         $lineas = Inventario::leerLineas($idproducto, $cantidad);
-        if (!is_array($preciocompra) || array_keys($lineas) !== array_keys($preciocompra)) {
-            throw new DomainException('Complete el costo de todos los productos.');
-        }
-
-        $total = 0;
-        foreach ($lineas as $indice => &$linea) {
-            $precio = Importe::centavos($preciocompra[$indice]);
-            $linea['precio'] = Importe::decimal($precio);
-            $total = Importe::sumarLinea($total, $linea['cantidad'], $precio);
-        }
-        unset($linea);
-
-        ejecutarTransaccion(function () use ($idproveedor, $idusuario, $idsucursal, $lineas, $total) {
+        ejecutarTransaccion(function () use ($idproveedor, $idusuario, $idsucursal, $lineas, $preciosEsperados) {
             $proveedor = ejecutarPreparadaFila("SELECT idpersona FROM persona WHERE idpersona = ? AND tipopersona = 'Proveedor' AND estado = 1", [$idproveedor]);
             if (!$proveedor) {
                 throw new DomainException('Seleccione un proveedor activo.');
@@ -28,8 +16,13 @@ class Compra
             $movimientos = Inventario::cantidadesPorProducto($lineas);
             $productos = Inventario::bloquearProductos(array_keys($movimientos));
             $sucursal = Inventario::sucursalProductos($productos, $idsucursal);
-            Inventario::mover($movimientos);
+            $precios = Inventario::preciosVigentes($productos, $lineas, 'preciocompra', $preciosEsperados);
+            $total = 0;
+            foreach ($lineas as $linea) {
+                $total = Importe::sumarLinea($total, $linea['cantidad'], $precios[$linea['idproducto']]);
+            }
 
+            Inventario::mover($movimientos);
             $idcompra = insertarYObtenerId(
                 'INSERT INTO compra (idproveedor, idusuario, idsucursal, total, fechacreacion, estado)
                  VALUES (?, ?, ?, ?, NOW(), 1)',
@@ -39,7 +32,7 @@ class Compra
                 guardarCambio(
                     'INSERT INTO detallecompra (idcompra, idproducto, cantidad, preciocompra, fechacreacion, estado)
                      VALUES (?, ?, ?, ?, NOW(), 1)',
-                    [$idcompra, $linea['idproducto'], $linea['cantidad'], $linea['precio']]
+                    [$idcompra, $linea['idproducto'], $linea['cantidad'], Importe::decimal($precios[$linea['idproducto']])]
                 );
             }
         });

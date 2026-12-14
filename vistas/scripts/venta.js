@@ -17,13 +17,7 @@ function init() {
     $('#metodopago').on('change', mostrarCamposPago);
     $('#campos-pago').on('input', 'input', calcularPago);
     $('#detalles').on('input', '.filas input', actualizarTotales);
-    $('#myModal').on('show.bs.modal', function (evento) {
-        if (!$('#idsucursal').val()) {
-            evento.preventDefault();
-            return;
-        }
-        listarProductos();
-    });
+    operaciones.prepararCatalogo('#idsucursal', listarProductos);
 
     $.post('../ajax/venta.php?op=selectCliente').done(function (opciones) {
         const clientes = $('#idcliente').html(opciones);
@@ -113,7 +107,7 @@ function actualizarTotales() {
         const fila = $(this);
         const unidades = Number(fila.find('[name="cantidad[]"]').val());
         const maximo = Number(fila.find('[name="cantidad[]"]').attr('max'));
-        const precio = operaciones.centavos(fila.find('[name="precioventa[]"]').val());
+        const precio = operaciones.centavos(fila.find('[name="precio_esperado[]"]').val());
         const descuento = operaciones.centavos(fila.find('[name="descuento[]"]').val());
         const importeBruto = unidades * precio;
         const importeNeto = unidades * (precio - descuento);
@@ -128,8 +122,7 @@ function actualizarTotales() {
     totalVenta = valido && bruto <= operaciones.maxCentavos ? neto : null;
     $('#total').text(totalVenta === null ? '—' : operaciones.importe(totalVenta));
     $('#idsucursal').prop('disabled', filas.length > 0).selectpicker('refresh');
-    $('#btnAgregarArt').prop('disabled', !$('#idsucursal').val());
-    $('#btnEscanearQr').prop('disabled', guardando || !$('#idsucursal').val());
+    operaciones.actualizarAccionesArticulos($('#idsucursal').val(), guardando);
     calcularPago();
 }
 
@@ -327,6 +320,7 @@ function listar() {
 
 function listarProductos() {
     if (tablaProductos) {
+        tablaProductos.clear().draw();
         tablaProductos.ajax.reload();
         return;
     }
@@ -394,7 +388,8 @@ function guardarVenta(evento) {
     });
 
     guardando = true;
-    $('#btnGuardar, #btnCancelar, #btnEscanearQr').prop('disabled', true);
+    $('#btnGuardar, #btnCancelar').prop('disabled', true);
+    operaciones.actualizarAccionesArticulos(datos.get('idsucursal'), guardando);
     $.ajax({
         url: '../ajax/venta.php?op=guardaryeditar',
         type: 'POST',
@@ -412,7 +407,7 @@ function guardarVenta(evento) {
         bootbox.confirm('Venta registrada. ¿Desea imprimir el ticket?', function (imprimir) {
             if (imprimir) window.open('../reportes/rptventas.php?id=' + id, '_blank', 'noopener');
         });
-    }).fail(peticion => operaciones.avisarError(peticion)).always(function () {
+    }).fail(peticion => operaciones.avisarErrorAlGuardar(peticion)).always(function () {
         guardando = false;
         $('#btnCancelar').prop('disabled', false);
         actualizarTotales();
@@ -478,8 +473,8 @@ function agregarUnidadProducto(id, producto, precio, stock) {
     });
     $('<td>').append(quitar).appendTo(fila);
     $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
-    $('<td>').append($('<input type="number" name="cantidad[]" min="1" required>').attr('max', stock).val(1)).appendTo(fila);
-    $('<td>').append($('<input type="number" name="precioventa[]" min="0" step="0.01" required>').val(precio)).appendTo(fila);
+    $('<td>').append(operaciones.cantidadArticulo(producto, stock)).appendTo(fila);
+    $('<td>').append(operaciones.precioCatalogo(precio, 'Precio de venta de ' + producto)).appendTo(fila);
     $('<td>').append($('<input type="number" name="descuento[]" min="0" step="0.01" required>').val(0)).appendTo(fila);
     $('<td>').addClass('subtotal').appendTo(fila);
     fila.appendTo('#detalles tbody');

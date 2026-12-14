@@ -120,6 +120,7 @@ $usuarioCargo = htmlspecialchars((string) ($_SESSION['cargo'] ?? ''), ENT_QUOTES
           </a>
           <ul class="treeview-menu">
             <li><a href="articulo.php"><i class="fa fa-circle-o"></i> Articulos</a></li>
+            <li><a href="etiquetasqr.php"><i class="fa fa-circle-o" aria-hidden="true"></i> Etiquetas QR</a></li>
             <li><a href="categoria.php"><i class="fa fa-circle-o"></i> Categorias</a></li>
             <li><a href="traspaso.php"><i class="fa fa-circle-o"></i> Traspaso</a></li>
           </ul>

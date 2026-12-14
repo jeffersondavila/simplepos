@@ -26,14 +26,8 @@ function init() {
 
     $('#formulario').on('submit', guardarCompra);
     $('#idsucursal').on('change', actualizarTotales);
-    $('#detalles').on('input', '.filas input', actualizarTotales);
-    $('#myModal').on('show.bs.modal', function (evento) {
-        if (!$('#idsucursal').val()) {
-            evento.preventDefault();
-            return;
-        }
-        listarProductos();
-    });
+    $('#detalles').on('input', '.filas [name="cantidad[]"]', actualizarTotales);
+    operaciones.prepararCatalogo('#idsucursal', listarProductos);
 
     $.post('../ajax/compra.php?op=selectProveedor').done(function (opciones) {
         $('#idproveedor').html(opciones).prepend(new Option('Seleccione un proveedor', '')).val('').selectpicker('refresh');
@@ -216,6 +210,7 @@ function listar() {
 
 function listarProductos() {
     if (tablaProductos) {
+        tablaProductos.clear().draw();
         tablaProductos.ajax.reload();
         return;
     }
@@ -275,7 +270,8 @@ function guardarCompra(evento) {
     const datos = new FormData(this);
     datos.set('idsucursal', $('#idsucursal').val());
     guardando = true;
-    $('#btnGuardar, #btnCancelar, #btnEscanearQr').prop('disabled', true);
+    $('#btnGuardar, #btnCancelar').prop('disabled', true);
+    operaciones.actualizarAccionesArticulos(datos.get('idsucursal'), guardando);
     $.ajax({
         url: '../ajax/compra.php?op=guardaryeditar',
         type: 'POST',
@@ -286,7 +282,7 @@ function guardarCompra(evento) {
         operaciones.avisar(mensaje);
         mostrarform(false);
         tablaCompras.ajax.reload(null, false);
-    }).fail(peticion => operaciones.avisarError(peticion)).always(function () {
+    }).fail(peticion => operaciones.avisarErrorAlGuardar(peticion)).always(function () {
         guardando = false;
         $('#btnCancelar').prop('disabled', false);
         actualizarTotales();
@@ -348,8 +344,8 @@ function agregarUnidadProducto(id, producto, precio) {
     });
     $('<td>').append(quitar).appendTo(fila);
     $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
-    $('<td>').append($('<input type="number" name="cantidad[]" min="1" max="2147483647" required>').val(1)).appendTo(fila);
-    $('<td>').append($('<input type="number" name="precio_compra[]" min="0" step="0.01" required>').val(precio)).appendTo(fila);
+    $('<td>').append(operaciones.cantidadArticulo(producto)).appendTo(fila);
+    $('<td>').append(operaciones.precioCatalogo(precio, 'Precio de compra de ' + producto)).appendTo(fila);
     $('<td>').addClass('subtotal').appendTo(fila);
     fila.appendTo('#detalles tbody');
     actualizarTotales();
@@ -363,7 +359,7 @@ function actualizarTotales() {
     filas.each(function () {
         const fila = $(this);
         const unidades = Number(fila.find('[name="cantidad[]"]').val());
-        const precio = operaciones.centavos(fila.find('[name="precio_compra[]"]').val());
+        const precio = operaciones.centavos(fila.find('[name="precio_esperado[]"]').val());
         const subtotal = unidades * precio;
         const lineaValida = Number.isInteger(unidades) && unidades > 0 && unidades <= 2147483647 &&
             Number.isSafeInteger(subtotal) && subtotal <= operaciones.maxCentavos;
@@ -374,8 +370,7 @@ function actualizarTotales() {
     totalCompra = valido && total <= operaciones.maxCentavos ? total : null;
     $('#total').text(totalCompra === null ? 'Revise los importes' : operaciones.importe(totalCompra));
     $('#idsucursal').prop('disabled', filas.length > 0).selectpicker('refresh');
-    $('#btnAgregarArt').prop('disabled', !$('#idsucursal').val());
-    $('#btnEscanearQr').prop('disabled', guardando || !$('#idsucursal').val());
+    operaciones.actualizarAccionesArticulos($('#idsucursal').val(), guardando);
     $('#btnGuardar').prop('disabled', guardando || !filas.length || totalCompra === null);
 }
 
