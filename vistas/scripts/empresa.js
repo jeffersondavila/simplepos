@@ -62,9 +62,7 @@ function listar() {
                 {
                     text: 'Copiar',
                     extend: 'copy',
-                    exportOptions: {
-                        columns: ':visible'
-                    }
+                    exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     text: 'Excel',
@@ -72,16 +70,12 @@ function listar() {
                     title: 'Empresas del Sistema',
                     messageTop: 'Listado de empresas registradas en el Sistema',
                     messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
-                    exportOptions: {
-                        columns: ':visible'
-                    }
+                    exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     text: 'CSV',
                     extend: 'csv',
-                    exportOptions: {
-                        columns: ':visible'
-                    }
+                    exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     extend: 'pdf',
@@ -89,9 +83,7 @@ function listar() {
                     title: 'Empresas del Sistema',
                     filename: 'empresas_sistema_' + operaciones.fechaArchivo(),
                     pageSize: 'LETTER',
-                    exportOptions: {
-                        columns: ':visible'
-                    },
+                    exportOptions: operaciones.opcionesExportacion,
                     customize: function (doc) {
                         // Estilo básico
                         doc.defaultStyle.fontSize = 10;

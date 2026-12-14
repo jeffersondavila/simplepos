@@ -1,5 +1,6 @@
 const operaciones = {
     maxCentavos: 9999999999,
+    opcionesExportacion: { columns: ':visible:not(.columna-acciones)' },
 
     centavos(valor) {
         const partes = /^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/.exec(String(valor));

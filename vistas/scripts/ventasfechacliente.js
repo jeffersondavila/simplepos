@@ -43,9 +43,7 @@ function listar() {
                 {
                     text: 'Copiar',
                     extend: 'copy',
-                    exportOptions: {
-                        columns: ':visible'
-                    }
+                    exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     text: 'Excel',
@@ -53,16 +51,12 @@ function listar() {
                     title: 'Ventas por Cliente',
                     messageTop: 'Registros de ventas por cliente',
                     messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
-                    exportOptions: {
-                        columns: ':visible'
-                    }
+                    exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     text: 'CSV',
                     extend: 'csv',
-                    exportOptions: {
-                        columns: ':visible'
-                    }
+                    exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     extend: 'pdf',
@@ -70,9 +64,7 @@ function listar() {
                     title: 'Ventas por Cliente',
                     filename: 'ventas_cliente_' + operaciones.fechaArchivo(),
                     pageSize: 'LETTER',
-                    exportOptions: {
-                        columns: ':visible'
-                    },
+                    exportOptions: operaciones.opcionesExportacion,
                     customize: function (doc) {
                         // Estilo básico
                         doc.defaultStyle.fontSize = 10;
