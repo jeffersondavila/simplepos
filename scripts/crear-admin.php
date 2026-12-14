@@ -34,7 +34,7 @@ try {
         }
 
         $id = insertarYObtenerId("INSERT INTO usuarios (nombre, apellidopaterno, tipodocumento, numdocumento, cargo, clave)
-            VALUES ('Administrador', 'SimplePOS', ?, ?, 'Administrador', ?)", [$tipo, $documento, password_hash($clave, PASSWORD_DEFAULT)]);
+            VALUES ('Administrador', '', ?, ?, 'Administrador', ?)", [$tipo, $documento, password_hash($clave, PASSWORD_DEFAULT)]);
         guardarCambio('INSERT INTO rol (idpermiso, idusuario) SELECT idpermiso, ? FROM permiso WHERE idpermiso BETWEEN 1 AND 8', [$id]);
     });
     echo "Administrador creado.\n";

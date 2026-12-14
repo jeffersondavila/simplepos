@@ -4,14 +4,14 @@ Este archivo proporciona orientación a Claude Code (claude.ai/code) cuando trab
 
 ## Descripción del Proyecto
 
-**SimplePOS** es un Sistema de Punto de Venta (POS) y Gestión de Inventario open source construido con PHP y MySQL. Soporta operaciones multi-sucursal, control de acceso basado en roles y generación de reportes PDF. La interfaz está en español.
+El sistema de punto de venta y gestión de inventario está construido con PHP y MySQL. Soporta operaciones multi-sucursal, control de acceso basado en roles y generación de reportes PDF. La interfaz está en español.
 
 ## Ejecución de la Aplicación
 
 Este proyecto corre sobre XAMPP/LAMPP. No requiere compilación — los archivos PHP se sirven directamente.
 
 - **Iniciar servidor:** `sudo /opt/lampp/lampp start`
-- **Acceder a la app:** `http://localhost/SimplePOS/`
+- **Acceder a la app:** abrir la ruta de instalación del proyecto en el servidor local.
 - **Entry point:** `index.php` redirige a `vistas/login.html`
 - **Configuración PHP:** `config/global.php` (carga variables de `.env`), `config/Conexion.php` (conexión + helpers), `config/auth.php` (helper `requireAuth()` de control de sesión)
 - **Variables de entorno:** Copiar `.env.example` a `.env` y ajustar credenciales. `config/global.php` las carga automáticamente con fallback a valores por defecto (host `localhost`, BD `simplepos`, usuario `root`, sin contraseña).

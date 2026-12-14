@@ -1,4 +1,4 @@
--- SimplePOS - Datos ficticios de Guatemala. Importes en quetzales (GTQ).
+-- Datos ficticios de Guatemala. Importes en quetzales (GTQ).
 -- Generado: 2026-05-18
 -- Importar DESPUES de simplepos.sql
 

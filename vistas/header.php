@@ -17,7 +17,7 @@ $usuarioCargo = htmlspecialchars((string) ($_SESSION['cargo'] ?? ''), ENT_QUOTES
 <head>
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>SimplePOS | Sistema de Ventas</title>
+  <title>Punto de venta</title>
   <!-- Tell the browser to be responsive to screen width -->
   <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
 
@@ -36,10 +36,6 @@ $usuarioCargo = htmlspecialchars((string) ($_SESSION['cargo'] ?? ''), ENT_QUOTES
     <link rel="stylesheet" href="../public/css/escritorio.css">
   <?php endif; ?>
 
-  <!-- Icons -->
-  <link rel="apple-touch-icon" href="../public/img/icono.png">
-  <link rel="shortcut icon" href="../public/img/icono.png">
-
   <!-- DATATABLES -->
   <link rel="stylesheet" href="../public/datatables/jquery.dataTables.min.css">
   <link rel="stylesheet" href="../public/datatables/buttons.dataTables.min.css">
@@ -52,17 +48,11 @@ $usuarioCargo = htmlspecialchars((string) ($_SESSION['cargo'] ?? ''), ENT_QUOTES
 <body class="hold-transition skin-blue sidebar-mini">
   <div class="wrapper">
     <header class="main-header">
-      <!-- Logo -->
-      <a href="escritorio.php" class="logo">
-        <!-- mini logo for sidebar mini 50x50 pixels -->
+      <a href="escritorio.php" class="logo" aria-label="Ir al escritorio">
         <span class="logo-mini">
-          <img src="../public/img/logo.png" class="img-circle" alt="Logo" style="height: 35px;">
+          <i class="fa fa-home" aria-hidden="true"></i>
         </span>
-        <!-- logo for regular state and mobile devices -->
-        <span class="logo-lg">
-          <img src="../public/img/logo.png" class="img-circle" alt="SimplePOS" style="height: 35px; margin-right: 5px;">
-          <b>Simple</b>POS
-        </span>
+        <span class="logo-lg">Punto de venta</span>
       </a>
       <!-- Header Navbar: style can be found in header.less -->
       <nav class="navbar navbar-static-top">

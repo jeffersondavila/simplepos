@@ -1,8 +1,6 @@
 <div align="center">
 
-# SimplePOS
-
-### Sistema de Punto de Venta Open Source
+# Sistema de punto de venta
 
 Sistema web de gestión de ventas, compras e inventario para negocios minoristas con soporte multi-sucursal.
 
@@ -90,9 +88,7 @@ Comprobante generado automáticamente al cerrar una venta, listo para imprimir o
 
 **1. Clonar el repositorio**
 
-```bash
-git clone https://github.com/WorkTeam01/SimplePOS.git /opt/lampp/htdocs/SimplePOS
-```
+Clona el repositorio o copia sus archivos a `/opt/lampp/htdocs/punto-de-venta`.
 
 **2. Importar la estructura y los catálogos básicos**
 
@@ -146,7 +142,7 @@ sudo /opt/lampp/lampp start
 **6. Acceder al sistema**
 
 ```
-http://localhost/SimplePOS/
+http://localhost/punto-de-venta/
 ```
 
 ---
@@ -220,7 +216,7 @@ Verifica que las carpetas `files/productos/` y `files/usuarios/` tengan permisos
 ## Estructura del proyecto
 
 ```
-SimplePOS/
+punto-de-venta/
 ├── config/          # Configuración de BD, autenticación y helpers
 ├── modelos/         # Clases de modelo (lógica de negocio y consultas SQL)
 ├── ajax/            # Controladores AJAX (punto de entrada de peticiones)

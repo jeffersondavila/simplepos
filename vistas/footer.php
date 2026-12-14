@@ -1,29 +1,12 @@
 <?php require_once __DIR__ . '/../config/global.php'; ?>
-<footer class="main-footer">
-  <div class="pull-right hidden-xs">
-    <b>Versión</b> 1.0
-  </div>
-  <div class="footer-content">
-    <strong>SimplePOS</strong> - Open Source POS
-  </div>
-</footer>
-
-<style>
-  .footer-content {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-</style>
-
 <!-- jQuery 3 - DEBE CARGARSE PRIMERO -->
 <script src="../public/js/jquery.min.js"></script>
 
 <!-- Token CSRF: se adjunta automáticamente a todas las peticiones AJAX -->
 <script>
   window.CSRF_TOKEN = "<?php echo htmlspecialchars(csrfToken(), ENT_QUOTES); ?>";
-  window.SIMPLEPOS_MONEDA = <?php echo json_encode(PRO_MONEDA, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
-  window.SIMPLEPOS_ZONA_HORARIA = <?php echo json_encode(PRO_TIMEZONE, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
+  window.POS_MONEDA = <?php echo json_encode(PRO_MONEDA, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
+  window.POS_ZONA_HORARIA = <?php echo json_encode(PRO_TIMEZONE, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE); ?>;
   if (window.jQuery) {
     $.ajaxSetup({
       headers: { "X-CSRF-TOKEN": window.CSRF_TOKEN }

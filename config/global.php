@@ -16,7 +16,7 @@ define("DB_NAME",     $_ENV['DB_NAME']     ?? 'simplepos');
 define("DB_USERNAME", $_ENV['DB_USERNAME'] ?? 'root');
 define("DB_PASSWORD", $_ENV['DB_PASSWORD'] ?? '');
 define("DB_ENCODE",   $_ENV['DB_ENCODE']   ?? 'utf8');
-define("PRO_NOMBRE",  $_ENV['PRO_NOMBRE']  ?? 'SimplePOS');
+define("PRO_NOMBRE",  $_ENV['PRO_NOMBRE']  ?? 'Punto de venta');
 define('PRO_TIMEZONE', ($_ENV['PRO_TIMEZONE'] ?? '') ?: 'America/Guatemala');
 define('PRO_MONEDA', ($_ENV['PRO_MONEDA'] ?? '') ?: 'Q');
 

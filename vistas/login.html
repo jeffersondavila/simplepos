@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>SimplePOS | Iniciar sesión</title>
+  <title>Iniciar sesión</title>
   <!-- Tell the browser to be responsive to screen width -->
   <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
   <!-- Bootstrap 3.3.7 -->
@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="../public/css/font-awesome.min.css">
   <link rel="stylesheet" href="../public/css/AdminLTE.min.css">
   <link rel="stylesheet" href="../public/css/_all-skins.min.css">
-  <link rel="icon" type="image/png" href="../public/img/icono.png">
   <!-- Estilos personalizados para el login -->
   <style>
     body {
@@ -36,33 +35,18 @@
     }
 
     .login-logo {
-      margin-bottom: 0;
-      padding: 20px 0 5px 0;
-      /* Reducido aún más el padding inferior */
+      margin: 0;
+      padding: 24px 0 15px;
       background-color: #fff;
-      text-align: center;
-    }
-
-    .login-logo a {
       color: #333;
+      font-size: 26px;
       font-weight: 600;
-      margin-bottom: 0;
-      display: block;
+      text-align: center;
     }
 
     .login-box-body {
       padding: 10px 30px 30px;
-      /* Reducido aún más el padding superior */
       border-radius: 0 0 8px 8px;
-    }
-
-    .login-box-msg {
-      font-size: 18px;
-      color: #444;
-      text-align: center;
-      margin-top: 0;
-      margin-bottom: 15px;
-      /* Reducido el margen inferior */
     }
 
     .form-control {
@@ -94,17 +78,6 @@
       box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
     }
 
-    .login-footer {
-      text-align: center;
-      margin-top: 20px;
-      color: #000000;
-      font-size: 14px;
-      position: absolute;
-      bottom: 20px;
-      left: 0;
-      right: 0;
-    }
-
     .form-group {
       margin-bottom: 20px;
     }
@@ -114,27 +87,13 @@
       color: #999;
     }
 
-    .brand-image {
-      height: 60px;
-      margin-bottom: 5px;
-      /* Reducido el margen inferior */
-      display: block;
-      margin-left: auto;
-      margin-right: auto;
-    }
   </style>
 </head>
 
 <body class="hold-transition login-page">
   <div class="login-box">
-    <div class="login-logo">
-      <img src="../public/img/logo.png" class="img-circle brand-image" alt="SimplePOS">
-      <a href="#"><b>Simple</b>POS</a>
-    </div>
-    <!-- /.login-logo -->
+    <h1 class="login-logo">Iniciar sesión</h1>
     <div class="login-box-body">
-      <p class="login-box-msg">Bienvenido al Sistema</p>
-
       <form method="post" id="frmAcceso">
         <div class="form-group has-feedback">
           <input type="text" id="numdocumentoa" name="numdocumentoa" class="form-control"
@@ -155,10 +114,6 @@
     <!-- /.login-box-body -->
   </div>
   <!-- /.login-box -->
-
-  <div class="login-footer">
-    <p>&copy; 2025 SimplePOS - Open Source POS System</p>
-  </div>
 
   <!-- jQuery 3 -->
   <script src="../public/js/jquery.min.js"></script>

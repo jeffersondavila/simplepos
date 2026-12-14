@@ -92,7 +92,7 @@ function listar() {
 
                   // Agregar título con fecha
                   doc.content.splice(0, 1, {
-                     text: 'CLIENTES DEL SISTEMA - SIMPLEPOS',
+                     text: 'CLIENTES DEL SISTEMA',
                      style: {
                         fontSize: 16,
                         alignment: 'center',
@@ -128,7 +128,7 @@ function listar() {
                   doc.footer = function (currentPage, pageCount) {
                      return {
                         columns: [{
-                           text: 'SimplePOS - Sistema de Ventas',
+                           text: 'Sistema de ventas',
                            alignment: 'left',
                            fontSize: 8
                         },

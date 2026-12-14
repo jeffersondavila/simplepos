@@ -92,7 +92,7 @@ function mostrarCamposPago() {
         const id = 'monto_' + codigo.toLowerCase();
         const campo = $('<div>').addClass('form-group col-sm-4');
         const etiqueta = codigo === 'EFECTIVO' ? 'Efectivo recibido' : nombresMetodo[codigo];
-        $('<label>').attr('for', id).text(`${etiqueta} (${window.SIMPLEPOS_MONEDA})`).appendTo(campo);
+        $('<label>').attr('for', id).text(`${etiqueta} (${window.POS_MONEDA})`).appendTo(campo);
         $('<input>').addClass('form-control').attr({ id, type: 'number', min: '0.01', step: '0.01', max: '99999999.99' })
             .prop({ required: true, readOnly: metodos.length === 1 && codigo !== 'EFECTIVO' })
             .appendTo(campo);
@@ -219,7 +219,7 @@ function listar() {
 
                         // Agregar título con fecha
                         doc.content.splice(0, 1, {
-                            text: 'VENTAS DEL SISTEMA - SIMPLEPOS',
+                            text: 'VENTAS DEL SISTEMA',
                             style: {
                                 fontSize: 16,
                                 alignment: 'center',
@@ -255,7 +255,7 @@ function listar() {
                         doc.footer = function (currentPage, pageCount) {
                             return {
                                 columns: [{
-                                    text: 'SimplePOS - Sistema de Ventas',
+                                    text: 'Sistema de ventas',
                                     alignment: 'left',
                                     fontSize: 8
                                 },
@@ -431,7 +431,7 @@ function mostrar(idventa) {
         $('#detalles').html(detalleRespuesta[0]);
         $('#btnGuardar, #btnAgregarArt').hide();
         const pagos = $('#campos-pago').empty();
-        const moneda = window.SIMPLEPOS_MONEDA;
+        const moneda = window.POS_MONEDA;
         venta.pagos.forEach(function (pago) {
             const efectivo = pago.efectivo_recibido === null ? '' :
                 ` · Recibido ${moneda} ${pago.efectivo_recibido} · Cambio ${moneda} ${pago.efectivo_cambio ?? '0.00'}`;

@@ -1,4 +1,4 @@
--- SimplePOS - Estructura de base de datos
+-- Estructura de la base de datos
 -- Generado: 2026-05-18
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";

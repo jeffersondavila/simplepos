@@ -12,7 +12,7 @@ try {
 		throw new RuntimeException($conexion->error);
 	}
 } catch (Throwable $error) {
-	error_log('SimplePOS: fallo de conexión a BD: ' . $error->getMessage());
+	error_log('Fallo de conexión a BD: ' . $error->getMessage());
 	if (PHP_SAPI === 'cli') {
 		fwrite(STDERR, "Error interno de base de datos\n");
 		exit(1);
@@ -60,7 +60,7 @@ if (!function_exists('ejecutarConsulta')) {
 		global $conexion;
 		$stmt = $conexion->prepare($sql);
 		if ($stmt === false) {
-			error_log('SimplePOS: prepare falló: ' . $conexion->error);
+			error_log('No se pudo preparar la consulta: ' . $conexion->error);
 			return false;
 		}
 		if (!empty($params)) {
@@ -73,7 +73,7 @@ if (!function_exists('ejecutarConsulta')) {
 			$stmt->bind_param($types, ...$params);
 		}
 		if (!$stmt->execute()) {
-			error_log('SimplePOS: execute falló: ' . $stmt->error);
+			error_log('No se pudo ejecutar la consulta: ' . $stmt->error);
 			$stmt->close();
 			return false;
 		}

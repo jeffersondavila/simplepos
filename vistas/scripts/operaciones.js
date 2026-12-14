@@ -1,6 +1,6 @@
 const operaciones = {
     maxCentavos: 9999999999,
-    opcionesExportacion: { columns: ':visible:not(.columna-acciones)' },
+    opcionesExportacion: { columns: ':visible:not(.columna-acciones):not(.columna-imagen)' },
 
     centavos(valor) {
         const partes = /^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/.exec(String(valor));
@@ -14,11 +14,11 @@ const operaciones = {
     },
 
     importe(centavos) {
-        return window.SIMPLEPOS_MONEDA + ' ' + this.decimal(centavos);
+        return window.POS_MONEDA + ' ' + this.decimal(centavos);
     },
 
     formateadorFecha(conHora = false) {
-        const opciones = { timeZone: window.SIMPLEPOS_ZONA_HORARIA, year: 'numeric', month: '2-digit', day: '2-digit' };
+        const opciones = { timeZone: window.POS_ZONA_HORARIA, year: 'numeric', month: '2-digit', day: '2-digit' };
         if (conHora) {
             Object.assign(opciones, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
         }

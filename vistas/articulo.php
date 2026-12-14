@@ -38,7 +38,7 @@ if (!isset($_SESSION['nombre'])) {
                                             <th>Sucursal</th>
                                             <th>P. Compra</th>
                                             <th>P. Venta</th>
-                                            <th>Imagen</th>
+                                            <th class="columna-imagen">Imagen</th>
                                             <th>Descripción</th>
                                             <th>Estado</th>
                                         </thead>
