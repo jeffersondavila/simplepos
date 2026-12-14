@@ -86,6 +86,9 @@ if (!isset($_SESSION["nombre"])) {
 
                                     <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
                                         <button class="btn btn-primary" type="button" id="btnAgregarProducto"><i class="fa fa-plus"></i> Agregar Productos</button>
+                                        <button class="btn btn-default" id="btnEscanearQr" type="button" data-toggle="modal" data-target="#modalLectorQr" aria-haspopup="dialog" disabled>
+                                            <i class="fa fa-camera" aria-hidden="true"></i> Escanear QR
+                                        </button>
                                     </div>
 
                                     <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
@@ -164,15 +167,18 @@ if (!isset($_SESSION["nombre"])) {
         </div>
 
     <?php
+        require 'lector_qr.php';
     } else {
         require 'noacceso.php';
     }
     require 'footer.php';
+    if ($_SESSION['almacen'] == 1) {
     ?>
-
-    <script src="scripts/traspaso.js"></script>
-
+        <script src="../public/js/jsQR-1.4.0.js"></script>
+        <script src="scripts/lector_qr.js"></script>
+        <script src="scripts/traspaso.js"></script>
 <?php
+    }
 }
 ob_end_flush();
 ?>

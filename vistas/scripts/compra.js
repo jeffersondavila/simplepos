@@ -3,6 +3,8 @@ let tablaProductos;
 let guardando = false;
 let totalCompra = 0;
 const plantillaCompra = $('#detalles').html();
+const lectorQr = crearLectorQr('compra', '#idsucursal', producto =>
+    agregarUnidadProducto(producto.idproducto, producto.nombre, producto.precio));
 
 $(document).on('hidden.bs.modal', '.modal', function () {
     // Corregir el problema de desplazamiento
@@ -49,12 +51,13 @@ function seleccionarSucursalUnica() {
 }
 
 function mostrarform(visible) {
+    lectorQr.cerrar();
     $('#detalles').html(plantillaCompra);
     $('#idcompra').val('');
     $('#idproveedor, #idsucursal').prop('disabled', false).val('').selectpicker('refresh');
     seleccionarSucursalUnica();
     $('#referencia-compra').hide().empty();
-    $('#btnAgregarArt, #btnGuardar').show();
+    $('#btnAgregarArt, #btnEscanearQr, #btnGuardar').show();
     $('#btnCancelar').prop('disabled', false);
     $('#listadoregistros, #btnagregar').toggle(!visible);
     $('#formularioregistros').toggle(visible);
@@ -268,10 +271,11 @@ function guardarCompra(evento) {
     evento.preventDefault();
     if (guardando || totalCompra === null || !$('#detalles .filas').length) return;
 
+    lectorQr.cerrar();
     const datos = new FormData(this);
     datos.set('idsucursal', $('#idsucursal').val());
     guardando = true;
-    $('#btnGuardar, #btnCancelar').prop('disabled', true);
+    $('#btnGuardar, #btnCancelar, #btnEscanearQr').prop('disabled', true);
     $.ajax({
         url: '../ajax/compra.php?op=guardaryeditar',
         type: 'POST',
@@ -303,7 +307,7 @@ function mostrar(idcompra) {
             'Compra #' + compra.idcompra, compra.fecha, compra.sucursal || 'Sucursal sin registrar', compra.estado,
         ].filter(Boolean).join(' · ')).show();
         $('#detalles').html(detalleRespuesta[0]);
-        $('#btnGuardar, #btnAgregarArt').hide();
+        $('#btnGuardar, #btnAgregarArt, #btnEscanearQr').hide();
     }).fail(peticion => operaciones.avisarError(peticion));
 }
 
@@ -327,7 +331,16 @@ function cambiarEstado(idcompra, accion, confirmacion) {
 }
 
 function agregarDetalle(id, producto, precio) {
-    const fila = $('<tr>').addClass('filas');
+    operaciones.agregarDesdeCatalogo(() => agregarUnidadProducto(id, producto, precio));
+}
+
+function agregarUnidadProducto(id, producto, precio) {
+    const existente = $('#producto-' + id);
+    if (existente.length) {
+        return operaciones.incrementarCantidad(existente.find('[name="cantidad[]"]'), 'Se alcanzó la cantidad máxima de este artículo.');
+    }
+
+    const fila = $('<tr>').addClass('filas').attr('id', 'producto-' + id);
     const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
     quitar.on('click', function () {
         fila.remove();
@@ -340,7 +353,7 @@ function agregarDetalle(id, producto, precio) {
     $('<td>').addClass('subtotal').appendTo(fila);
     fila.appendTo('#detalles tbody');
     actualizarTotales();
-    $('#myModal').modal('hide');
+    return 1;
 }
 
 function actualizarTotales() {
@@ -362,6 +375,7 @@ function actualizarTotales() {
     $('#total').text(totalCompra === null ? 'Revise los importes' : operaciones.importe(totalCompra));
     $('#idsucursal').prop('disabled', filas.length > 0).selectpicker('refresh');
     $('#btnAgregarArt').prop('disabled', !$('#idsucursal').val());
+    $('#btnEscanearQr').prop('disabled', guardando || !$('#idsucursal').val());
     $('#btnGuardar').prop('disabled', guardando || !filas.length || totalCompra === null);
 }
 

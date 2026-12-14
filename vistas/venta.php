@@ -78,6 +78,9 @@ if (!isset($_SESSION['nombre'])) {
                             <button class="btn btn-primary" id="btnAgregarArt" type="button" data-toggle="modal" data-target="#myModal">
                               <i class="fa fa-plus"></i> Agregar Productos
                             </button>
+                            <button class="btn btn-default" id="btnEscanearQr" type="button" data-toggle="modal" data-target="#modalLectorQr" aria-haspopup="dialog" disabled>
+                              <i class="fa fa-camera" aria-hidden="true"></i> Escanear QR
+                            </button>
                           </div>
                         </div>
                         <div class="panel-body table-responsive">
@@ -164,13 +167,18 @@ if (!isset($_SESSION['nombre'])) {
     </div>
     <!-- Fin Modal -->
   <?php
+    require 'lector_qr.php';
   } else {
     require 'noacceso.php';
   }
   require 'footer.php';
+  if ($_SESSION['ventas'] == 1) {
   ?>
-  <script src="scripts/venta.js"></script>
+    <script src="../public/js/jsQR-1.4.0.js"></script>
+    <script src="scripts/lector_qr.js"></script>
+    <script src="scripts/venta.js"></script>
 <?php
+  }
 }
 ob_end_flush();
 ?>

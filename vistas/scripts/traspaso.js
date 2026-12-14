@@ -1,6 +1,8 @@
 let tabla;
 let tablaProductos;
 let guardando = false;
+const lectorQr = crearLectorQr('traspaso', '#idsucursal_origen', producto =>
+    agregarUnidadProducto(producto.idproducto, producto.nombre, producto.stock));
 
 function init() {
     mostrarform(false);
@@ -8,6 +10,7 @@ function init() {
 
     $('#formulario').on('submit', guardarTraspaso);
     $('#idsucursal_origen, #idsucursal_destino').on('change', actualizarFormulario);
+    $('#idsucursal_destino').on('change', lectorQr.cerrar);
     $('#btnAgregarProducto').on('click', function () {
         if (!$('#idsucursal_origen').val()) return;
         $('#myModal').modal('show');
@@ -21,6 +24,7 @@ function init() {
 }
 
 function mostrarform(visible) {
+    lectorQr.cerrar();
     $('#formulario')[0].reset();
     $('#detalles tbody').empty();
     $('#idsucursal_origen, #idsucursal_destino').val('').selectpicker('refresh');
@@ -42,7 +46,7 @@ function actualizarFormulario() {
 
     const hayProductos = $('#detalles tbody tr').length > 0;
     $('#idsucursal_origen').prop('disabled', hayProductos).selectpicker('refresh');
-    $('#btnAgregarProducto').prop('disabled', guardando || !origen || !destino.val());
+    $('#btnAgregarProducto, #btnEscanearQr').prop('disabled', guardando || !origen || !destino.val());
     $('#btnGuardar').prop('disabled', guardando || !origen || !destino.val() || !hayProductos);
 }
 
@@ -193,6 +197,7 @@ function listar() {
 function guardarTraspaso(evento) {
     evento.preventDefault();
     if (guardando || !$('#detalles tbody tr').length) return;
+    lectorQr.cerrar();
     const datos = new FormData(this);
     datos.set('idsucursal_origen', $('#idsucursal_origen').val());
     guardando = true;
@@ -315,15 +320,17 @@ function listarProductos() {
 }
 
 function agregarDetalle(id, producto, stock) {
-    if (stock <= 0) {
-        operaciones.avisar('El producto no tiene stock disponible.');
-        return;
-    }
+    operaciones.agregarDesdeCatalogo(() => agregarUnidadProducto(id, producto, stock));
+}
+
+function agregarUnidadProducto(id, producto, stock) {
+    const mensajeStock = 'No hay más unidades disponibles de ' + producto + '.';
     const existente = $('#producto-' + id);
     if (existente.length) {
-        operaciones.avisar('Este producto ya está agregado.');
-        return;
+        existente.find('.stock-actual').text(stock);
+        return operaciones.incrementarCantidad(existente.find('[name="cantidad[]"]'), mensajeStock, stock);
     }
+    if (stock < 1) throw new Error(mensajeStock);
 
     const fila = $('<tr>').attr('id', 'producto-' + id);
     const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
@@ -333,11 +340,11 @@ function agregarDetalle(id, producto, stock) {
     });
     $('<td>').append(quitar).appendTo(fila);
     $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
-    $('<td>').text(stock).appendTo(fila);
+    $('<td>').addClass('stock-actual').text(stock).appendTo(fila);
     $('<td>').append($('<input name="cantidad[]" type="number" min="1" required>').attr('max', stock).val(1)).appendTo(fila);
     fila.appendTo('#detalles tbody');
     actualizarFormulario();
-    $('#myModal').modal('hide');
+    return 1;
 }
 
 init();

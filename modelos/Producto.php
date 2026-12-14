@@ -198,4 +198,23 @@ class Producto
         }
         return ejecutarConsulta($sql);
     }
+
+    public function buscarPorQr(int $sucursal, string $codigo): array
+    {
+        $registros = ejecutarPreparada($this->consultaCatalogo() .
+            ' WHERE p.idsucursal = ? AND p.codigo = ? AND s.estado = 1 AND e.estado = 1 LIMIT 2',
+            [$sucursal, $codigo]);
+        if ($registros === false) {
+            throw new RuntimeException('No se pudo consultar el artículo del QR.');
+        }
+        if ($registros->num_rows > 1) {
+            throw new DomainException('El código del QR está duplicado en esta sucursal.');
+        }
+
+        $producto = $registros->fetch_assoc();
+        if (!$producto || !(int) $producto['estado']) {
+            throw new DomainException('El artículo del QR no está disponible en la sucursal seleccionada.');
+        }
+        return $producto;
+    }
 }

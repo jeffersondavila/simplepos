@@ -85,6 +85,31 @@ const operaciones = {
         this.avisar(peticion.status === 422 ? peticion.responseText : 'No se pudo completar la operación.');
     },
 
+    agregarDesdeCatalogo(agregar) {
+        try {
+            agregar();
+            $('#myModal').modal('hide');
+        } catch (error) {
+            this.avisar(error.message);
+        }
+    },
+
+    incrementarCantidad(campo, mensajeLimite, maximo = Number(campo.attr('max'))) {
+        if (Number(campo.attr('max')) !== maximo) {
+            campo.attr('max', maximo).trigger('input');
+        }
+        const cantidad = campo[0].valueAsNumber;
+        if (!Number.isInteger(cantidad) || cantidad < 1) {
+            throw new Error('Corrige la cantidad de la fila antes de agregar otra unidad.');
+        }
+        if (cantidad >= maximo) {
+            throw new Error(mensajeLimite);
+        }
+        const nueva = cantidad + 1;
+        campo.val(nueva).trigger('input');
+        return nueva;
+    },
+
     sucursales() {
         return $.get('../ajax/sucursal.php?op=selectOperacion');
     },
