@@ -45,7 +45,7 @@ if (!isset($_SESSION['nombre'])) {
                                         <tbody></tbody>
                                     </table>
                                 </div>
-                                <div class="panel-body" style="height: 400px;" id="formularioregistros">
+                                <div class="panel-body" id="formularioregistros">
                                     <form action="" name="formulario" id="formulario" method="POST" enctype="multipart/form-data">
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                             <label for="nombre">Nombre <span class="text-danger">(*)</span></label>
@@ -83,27 +83,20 @@ if (!isset($_SESSION['nombre'])) {
                                             <label for="imagen">Imagen</label>
                                             <input class="form-control" type="file" name="imagen" id="imagen">
                                             <input type="hidden" name="imagenactual" id="imagenactual">
-                                            <img src="" alt="" width="150px" height="120" id="imagenmuestra">
+                                            <img class="hidden" alt="" width="150" height="120" id="imagenmuestra">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                            <label for="codigo">Código <span class="text-danger">(*)</span></label>
-                                            <div class="input-group">
-                                                <input class="form-control" type="text" name="codigo" id="codigo" placeholder="Código del producto" required>
-                                                <span class="input-group-btn">
-                                                    <button class="btn btn-success" type="button" onclick="generarbarcode()">Generar código</button>
-                                                </span>
-                                            </div>
+                                            <label for="codigo">Código del artículo</label>
+                                            <input class="form-control" type="text" id="codigo" placeholder="Se genera al guardar" readonly>
                                         </div>
 
-                                        <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                            <label>Código de barras</label>
-                                            <div id="print" class="text-center">
-                                                <svg id="barcode"></svg>
-                                            </div>
+                                        <div class="form-group col-lg-6 col-md-6 col-xs-12 hidden" id="seccionQrArticulo">
+                                            <strong>Código QR</strong>
                                         </div>
 
                                         <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
                                             <hr>
+                                            <div id="estadoGuardadoArticulo" class="text-success" role="status"></div>
                                             <div class="text-right">
                                                 <button class="btn btn-primary btn-lg" type="submit" id="btnGuardar">
                                                     <i class="fa fa-save"></i> Guardar
@@ -133,7 +126,7 @@ if (!isset($_SESSION['nombre'])) {
     require 'footer.php';
     ?>
 
-    <script src="../public/js/JsBarcode.all.min.js"></script>
+    <script src="../public/js/qrcode-generator-2.0.4.js"></script>
     <script src="scripts/producto.js"></script>
 <?php
 }

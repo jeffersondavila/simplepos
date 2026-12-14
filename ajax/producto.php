@@ -28,7 +28,7 @@ switch ($_GET["op"]) {
                 }
             }
             $datos = [
-                (int) ($_POST['idcategoria'] ?? 0), trim($_POST['codigo'] ?? ''), trim($_POST['nombre'] ?? ''),
+                (int) ($_POST['idcategoria'] ?? 0), trim($_POST['nombre'] ?? ''),
                 $_POST['stock'] ?? '', trim($_POST['descripcion'] ?? ''), $imagen,
                 $_POST['preciocompra'] ?? '', $_POST['precioventa'] ?? '', (int) ($_POST['idsucursal'] ?? 0),
                 (int) $_SESSION['idusuario'],
@@ -37,12 +37,14 @@ switch ($_GET["op"]) {
                 $stockEsperado = filter_var($_POST['stock_actual'] ?? '', FILTER_VALIDATE_INT);
                 $datos[] = $stockEsperado === false ? null : $stockEsperado;
                 $datos[] = ['compra' => $_POST['preciocompra_actual'] ?? null, 'venta' => $_POST['precioventa_actual'] ?? null];
-                $producto->editar($idproducto, ...$datos);
-                echo 'Datos actualizados correctamente';
+                $ficha = $producto->editar($idproducto, ...$datos);
+                $mensaje = 'Datos actualizados correctamente';
             } else {
-                $producto->insertar(...$datos);
-                echo 'Datos registrados correctamente';
+                $ficha = $producto->insertar(...$datos);
+                $mensaje = 'Datos registrados correctamente';
             }
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['mensaje' => $mensaje] + $ficha);
         } catch (Throwable $error) {
             if ($archivoNuevo && is_file($archivoNuevo)) {
                 unlink($archivoNuevo);

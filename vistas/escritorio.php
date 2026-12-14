@@ -262,7 +262,7 @@ if (!isset($_SESSION['nombre'])) {
                           <tr class="bg-success">
                             <th width="80" class="hidden-xs"><i class="fa fa-image"></i> Imagen</th>
                             <th><i class="fa fa-cube"></i> Artículo</th>
-                            <th class="hidden-xs hidden-sm"><i class="fa fa-barcode"></i> Código</th>
+                            <th class="hidden-xs hidden-sm"><i class="fa fa-qrcode"></i> Código</th>
                             <th class="hidden-xs"><i class="fa fa-tag"></i> Precio actual</th>
                             <th><i class="fa fa-sort-numeric-asc"></i> Unidades</th>
                             <th class="hidden-xs"><i class="fa fa-shopping-cart"></i> Ventas</th>
@@ -460,7 +460,7 @@ if (!isset($_SESSION['nombre'])) {
                           <tr class="bg-danger">
                             <th width="80" class="hidden-xs"><i class="fa fa-image"></i> Imagen</th>
                             <th><i class="fa fa-cube"></i> Artículo</th>
-                            <th class="hidden-xs hidden-sm"><i class="fa fa-barcode"></i> Código</th>
+                            <th class="hidden-xs hidden-sm"><i class="fa fa-qrcode"></i> Código</th>
                             <th><i class="fa fa-cubes"></i> Stock</th>
                             <th class="hidden-xs"><i class="fa fa-tag"></i> Precio</th>
                             <th><i class="fa fa-info-circle"></i> Estado</th>

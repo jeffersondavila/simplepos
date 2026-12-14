@@ -4,14 +4,12 @@ require_once __DIR__ . '/../config/Importe.php';
 
 class Producto
 {
-    public function insertar($idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario): void
+    public function insertar($idcategoria, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario): array
     {
-        [$stock, $preciocompra, $precioventa] = $this->validarFicha($codigo, $stock, $preciocompra, $precioventa);
-        ejecutarTransaccion(function () use ($idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario) {
+        [$stock, $preciocompra, $precioventa] = $this->validarFicha($stock, $preciocompra, $precioventa);
+        return $this->guardarConNumeracion(function () use ($idcategoria, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario) {
             Inventario::bloquearSucursales([$idsucursal]);
-            if (Inventario::productoPorCodigo($idsucursal, $codigo)) {
-                throw new DomainException('El código ya existe en esta sucursal.');
-            }
+            $codigo = $this->generarCodigo();
 
             $idproducto = insertarYObtenerId(
                 'INSERT INTO producto (idcategoria, codigo, nombre, stock, descripcion, imagen, preciocompra, precioventa, idsucursal)
@@ -19,13 +17,14 @@ class Producto
                 [$idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal]
             );
             $this->registrarAjuste($idproducto, $idsucursal, $idusuario, 0, $stock);
+            return $this->mostrar($idproducto) ?? throw new RuntimeException('No se pudo consultar la ficha guardada.');
         });
     }
 
-    public function editar($idproducto, $idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado = null, array $preciosEsperados = []): void
+    public function editar($idproducto, $idcategoria, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado = null, array $preciosEsperados = []): array
     {
-        [$stock, $preciocompra, $precioventa] = $this->validarFicha($codigo, $stock, $preciocompra, $precioventa);
-        ejecutarTransaccion(function () use ($idproducto, $idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado, $preciosEsperados) {
+        [$stock, $preciocompra, $precioventa] = $this->validarFicha($stock, $preciocompra, $precioventa);
+        return $this->guardarConNumeracion(function () use ($idproducto, $idcategoria, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado, $preciosEsperados) {
             Inventario::bloquearSucursales([$idsucursal]);
             $actual = Inventario::bloquearProductos([$idproducto])[$idproducto];
             $stockActual = (int) $actual['stock'];
@@ -33,7 +32,8 @@ class Producto
             if ($cambiaSucursal && $stockActual !== 0) {
                 throw new DomainException('Use un traspaso para mover un artículo con existencias a otra sucursal.');
             }
-            if ($cambiaSucursal || $actual['codigo'] !== $codigo) {
+            $codigo = trim($actual['codigo']) === '' ? $this->generarCodigo() : $actual['codigo'];
+            if ($cambiaSucursal) {
                 $coincidencia = Inventario::productoPorCodigo($idsucursal, $codigo);
                 if ($coincidencia && (int) $coincidencia['idproducto'] !== $idproducto) {
                     throw new DomainException('El código ya existe en esta sucursal.');
@@ -65,7 +65,45 @@ class Producto
                     [$idproducto, $idsucursal, $idusuario, $compraAnterior, $preciocompra, $ventaAnterior, $precioventa]
                 );
             }
+            return $this->mostrar($idproducto) ?? throw new RuntimeException('No se pudo consultar la ficha guardada.');
         });
+    }
+
+    private function guardarConNumeracion(callable $operacion): array
+    {
+        $nombre = 'pos-articulos:' . sha1(strtolower(DB_NAME));
+        $bloqueo = ejecutarPreparadaFila('SELECT GET_LOCK(?, 10) AS obtenido', [$nombre]);
+        if ((int) ($bloqueo['obtenido'] ?? 0) !== 1) {
+            throw new DomainException('No se pudo reservar el consecutivo de artículos. Intente de nuevo.');
+        }
+
+        try {
+            return ejecutarTransaccion($operacion);
+        } finally {
+            try {
+                ejecutarPreparadaFila('SELECT RELEASE_LOCK(?)', [$nombre]);
+            } catch (Throwable $error) {
+                error_log('No se pudo liberar la numeración de artículos: ' . $error->getMessage());
+            }
+        }
+    }
+
+    private function generarCodigo(): string
+    {
+        // Los códigos anteriores con sufijo cuentan por su número principal.
+        $siguiente = ejecutarPreparadaFila("SELECT COALESCE(MAX(CAST(
+            SUBSTRING_INDEX(SUBSTRING(TRIM(codigo), 5), '-', 1) AS DECIMAL(46, 0)
+        )), 0) + 1 AS numero
+            FROM producto WHERE UPPER(TRIM(codigo)) REGEXP '^ART-[0-9]+(-[0-9]+)?$'");
+        if (!$siguiente) {
+            throw new RuntimeException('No se pudo consultar el consecutivo de artículos.');
+        }
+
+        $codigo = 'ART-' . str_pad((string) $siguiente['numero'], 6, '0', STR_PAD_LEFT);
+        if (strlen($codigo) > 50) {
+            throw new DomainException('El consecutivo de artículos alcanzó el límite de longitud.');
+        }
+        return $codigo;
     }
 
     private function resolverPrecioEditado(string $actual, string $nuevo, $esperado): string
@@ -113,11 +151,11 @@ class Producto
             WHERE h.idproducto = ? ORDER BY h.idcambio DESC", [$idproducto]);
     }
 
-    private function validarFicha(string $codigo, $stock, $preciocompra, $precioventa): array
+    private function validarFicha($stock, $preciocompra, $precioventa): array
     {
         $unidades = filter_var($stock, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 2147483647]]);
-        if ($codigo === '' || $unidades === false) {
-            throw new DomainException('Ingrese un código y un stock entero mayor o igual a cero.');
+        if ($unidades === false) {
+            throw new DomainException('Ingrese un stock entero mayor o igual a cero.');
         }
         return [$unidades, Importe::decimal(Importe::centavos($preciocompra)), Importe::decimal(Importe::centavos($precioventa))];
     }

@@ -2,6 +2,7 @@ var tabla;
 
 // Función que se ejecuta al inicio
 function init() {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
     mostrarform(false);
     listar();
 
@@ -19,8 +20,6 @@ function init() {
         $("#idsucursal").html(r);
         $("#idsucursal").selectpicker('refresh');
     });
-
-    $("#imagenmuestra").hide();
 }
 
 // Función limpiar
@@ -32,10 +31,12 @@ function limpiar() {
     $("#stock_actual").val("");
     $("#preciocompra, #preciocompra_actual").val("");
     $("#precioventa, #precioventa_actual").val("");
-    $("#imagenmuestra").attr("src", "");
+    $('#imagen').val('');
+    $('#imagenmuestra').addClass('hidden').removeAttr('src');
     $("#imagenactual").val("");
-    $("#print").hide();
+    mostrarQrArticulo('');
     $("#idproducto").val("");
+    $('#estadoGuardadoArticulo').empty();
 }
 
 // Función mostrar formulario
@@ -55,7 +56,6 @@ function mostrarform(flag) {
 
 // Cancelar form
 function cancelarform() {
-    limpiar();
     mostrarform(false);
 }
 
@@ -214,50 +214,53 @@ function listar() {
 // Función para guardar o editar
 function guardaryeditar(e) {
     e.preventDefault();
-    $("#btnGuardar").prop("disabled", true);
-    var formData = new FormData($("#formulario")[0]);
+    if ($('#btnGuardar').prop('disabled')) return;
+
+    $('#btnGuardar, #btnCancelar').prop('disabled', true);
+    $('#estadoGuardadoArticulo').empty();
+    const formData = new FormData($("#formulario")[0]);
 
     $.ajax({
         url: "../ajax/producto.php?op=guardaryeditar",
         type: "POST",
         data: formData,
+        dataType: 'json',
         contentType: false,
         processData: false,
         error: peticion => operaciones.avisarError(peticion),
         success: function (datos) {
-            bootbox.alert(datos);
-            mostrarform(false);
+            cargarFichaProducto(datos);
+            $('#estadoGuardadoArticulo').text(datos.mensaje);
             tabla.ajax.reload();
         },
         complete: function () {
-            $("#btnGuardar").prop("disabled", false);
+            $('#btnGuardar, #btnCancelar').prop('disabled', false);
         }
     });
 }
 
 function mostrar(idproducto) {
-    $.post("../ajax/producto.php?op=mostrar", { idproducto: idproducto },
-        function (data, status) {
-            data = JSON.parse(data);
-            mostrarform(true);
+    $.post('../ajax/producto.php?op=mostrar', { idproducto }, function (datos) {
+        mostrarform(true);
+        cargarFichaProducto(datos);
+    }, 'json');
+}
 
-            $("#idcategoria").val(data.idcategoria);
-            $("#idcategoria").selectpicker('refresh');
-            $("#idsucursal").val(data.idsucursal);
-            $("#idsucursal").selectpicker('refresh');
-            $("#codigo").val(data.codigo);
-            $("#nombre").val(data.nombre);
-            $("#stock").val(data.stock);
-            $("#stock_actual").val(data.stock);
-            $("#preciocompra, #preciocompra_actual").val(data.preciocompra);
-            $("#precioventa, #precioventa_actual").val(data.precioventa);
-            $("#descripcion").val(data.descripcion);
-            $("#imagenmuestra").show();
-            $("#imagenmuestra").attr("src", data.imagen ? "../files/productos/" + data.imagen : "../public/img/default-50x50.gif");
-            $("#imagenactual").val(data.imagen);
-            $("#idproducto").val(data.idproducto);
-            generarbarcode();
-        });
+function cargarFichaProducto(datos) {
+    $('#idproducto').val(datos.idproducto);
+    $('#idcategoria').val(datos.idcategoria).selectpicker('refresh');
+    $('#idsucursal').val(datos.idsucursal).selectpicker('refresh');
+    $('#codigo').val(datos.codigo);
+    $('#nombre').val(datos.nombre);
+    $('#stock, #stock_actual').val(datos.stock);
+    $('#preciocompra, #preciocompra_actual').val(datos.preciocompra);
+    $('#precioventa, #precioventa_actual').val(datos.precioventa);
+    $('#descripcion').val(datos.descripcion);
+    $('#imagen').val('');
+    $('#imagenactual').val(datos.imagen);
+    const imagen = datos.imagen ? '../files/productos/' + encodeURIComponent(datos.imagen) : '../public/img/default-50x50.gif';
+    $('#imagenmuestra').attr('src', imagen).removeClass('hidden');
+    mostrarQrArticulo(datos.codigo);
 }
 
 function mostrarAjustes(idproducto) {
@@ -317,10 +320,18 @@ function activar(idproducto) {
     });
 }
 
-function generarbarcode() {
-    codigo = $("#codigo").val();
-    JsBarcode("#barcode", codigo);
-    $("#print").show();
+function mostrarQrArticulo(codigo) {
+    const seccion = $('#seccionQrArticulo').addClass('hidden');
+    seccion.find('img').remove();
+    if (!codigo.trim()) return;
+
+    const qr = qrcode(0, 'M');
+    qr.addData(codigo);
+    qr.make();
+    $('<img>', { id: 'qrArticulo', class: 'img-responsive', alt: 'Código QR del artículo' })
+        .one('load', () => seccion.removeClass('hidden'))
+        .attr('src', qr.createDataURL(5))
+        .appendTo(seccion);
 }
 
 init();
