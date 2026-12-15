@@ -196,17 +196,18 @@ class Producto
 
     private function consultaCatalogo(): string
     {
-        return 'SELECT p.idproducto, p.idcategoria, p.idsucursal, c.nombre AS categoria, p.codigo, p.nombre,
-                p.stock, p.descripcion, p.imagen, p.preciocompra, p.precioventa, s.nombre AS sucursal, p.estado
+        return "SELECT p.idproducto, p.idcategoria, p.idsucursal, c.nombre AS categoria, p.codigo, p.nombre,
+                p.stock, p.descripcion, p.imagen, p.preciocompra, p.precioventa, s.nombre AS sucursal,
+                CONCAT(e.nombre, ' / ', s.nombre) AS ubicacion, p.estado
                 FROM producto p
                 JOIN categoria c ON c.idcategoria = p.idcategoria
                 JOIN sucursal s ON s.idsucursal = p.idsucursal
-                JOIN empresa e ON e.idempresa = s.idempresa';
+                JOIN empresa e ON e.idempresa = s.idempresa";
     }
 
     public function listar()
     {
-        return ejecutarConsulta($this->consultaCatalogo());
+        return ejecutarConsulta($this->consultaCatalogo() . ' ORDER BY e.nombre, s.nombre, s.idsucursal, p.nombre, p.idproducto');
     }
 
     public function listarActivos(int $sucursal = 0)

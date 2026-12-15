@@ -92,6 +92,8 @@ switch ($_GET["op"]) {
 
     case 'listar':
         requerirPermiso('almacen');
+        header('Content-Type: application/json; charset=UTF-8');
+        header('Cache-Control: no-store');
         $rspta = $producto->listar();
         $data = array();
 
@@ -108,7 +110,7 @@ switch ($_GET["op"]) {
                 "2" => htmlspecialchars($reg->categoria),
                 "3" => htmlspecialchars($reg->codigo),
                 "4" => $reg->stock,
-                "5" => htmlspecialchars($reg->sucursal),
+                "5" => htmlspecialchars($reg->ubicacion),
                 "6" => htmlspecialchars(PRO_MONEDA . ' ' . $reg->preciocompra),
                 "7" => htmlspecialchars(PRO_MONEDA . ' ' . $reg->precioventa),
                 "8" => "<img src='".(!empty($reg->imagen) ? '../files/productos/'.htmlspecialchars($reg->imagen) : '../public/img/default-50x50.gif')."' height='50px' width='50px'>",

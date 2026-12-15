@@ -511,6 +511,7 @@ if (!isset($_SESSION['nombre'])) {
                                   <?php if ($es_popular): ?>
                                     <span class="label label-success popular-badge"><i class="fa fa-fire"></i> Popular</span>
                                   <?php endif; ?>
+                                  <br><small class="text-muted producto-sucursal"><?php echo htmlspecialchars($reg->ubicacion); ?></small>
                                 </td>
                                 <td class="text-center hidden-xs hidden-sm"><?php echo htmlspecialchars($reg->codigo); ?></td>
                                 <td class="text-center">
@@ -538,7 +539,7 @@ if (!isset($_SESSION['nombre'])) {
                           if (!$hayProductosPorAgotar) {
                             ?>
                             <tr>
-                              <td colspan="8" class="text-center">
+                              <td colspan="6" class="text-center">
                                 <span class="text-success"><i class="fa fa-check-circle"></i> No hay artículos por agotar actualmente</span>
                               </td>
                             </tr>

@@ -1,9 +1,17 @@
 var tabla;
+let solicitudInventario = null;
+let exportandoInventario = false;
 
 // Función que se ejecuta al inicio
 function init() {
     mostrarform(false);
     listar();
+    actualizarInventario();
+    document.addEventListener('visibilitychange', actualizarInventarioAlVolver);
+    window.addEventListener('focus', actualizarInventarioAlVolver);
+    window.addEventListener('pageshow', evento => {
+        if (evento.persisted) actualizarInventarioAlVolver();
+    });
 
     $("#formulario").on("submit", function (e) {
         guardaryeditar(e);
@@ -56,6 +64,47 @@ function mostrarform(flag) {
 // Cancelar form
 function cancelarform() {
     mostrarform(false);
+    actualizarInventario();
+}
+
+function actualizarInventarioAlVolver() {
+    if (document.visibilityState === 'visible' && $('#listadoregistros').is(':visible') &&
+        !solicitudInventario && !exportandoInventario) {
+        actualizarInventario();
+    }
+}
+
+function actualizarInventario() {
+    solicitudInventario?.abort();
+    const solicitud = $.ajax({
+        url: '../ajax/producto.php?op=listar',
+        dataType: 'json',
+        cache: false,
+    });
+    solicitudInventario = solicitud;
+
+    return solicitud.then(function (respuesta) {
+        if (solicitudInventario !== solicitud) return false;
+        if (!Array.isArray(respuesta?.aaData)) throw new Error('El inventario no se pudo cargar.');
+        tabla.clear().rows.add(respuesta.aaData).draw(false);
+        return true;
+    }).fail(function (peticion, estado) {
+        if (estado !== 'abort') operaciones.avisarError(peticion);
+    }).always(function () {
+        if (solicitudInventario === solicitud) solicitudInventario = null;
+    });
+}
+
+function exportarInventarioActualizado(formato) {
+    return function (...argumentos) {
+        if (exportandoInventario) return;
+        exportandoInventario = true;
+        actualizarInventario().then(vigente => {
+            if (vigente) $.fn.dataTable.ext.buttons[formato].action.apply(this, argumentos);
+        }).always(() => {
+            exportandoInventario = false;
+        });
+    };
 }
 
 // Función listar
@@ -64,37 +113,41 @@ function listar() {
         "responsive": true,
         "autoWidth": false,
         "aProcessing": true,
-        "aServerSide": true,
         dom: 'Bfrtip',
         buttons: [{
             extend: 'collection',
             text: 'Reportes',
-            orientation: 'landscape',
+            autoClose: true,
             buttons: [
                 {
                     text: 'Copiar',
                     extend: 'copy',
+                    action: exportarInventarioActualizado('copyHtml5'),
                     exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     text: 'Excel',
                     extend: 'excel',
+                    action: exportarInventarioActualizado('excelHtml5'),
                     title: 'Productos del Sistema',
                     messageTop: 'Registros de productos del Sistema',
-                    messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
+                    messageBottom: () => 'Documento generado el ' + operaciones.fechaGeneracion(true),
                     exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     text: 'CSV',
                     extend: 'csv',
+                    action: exportarInventarioActualizado('csvHtml5'),
                     exportOptions: operaciones.opcionesExportacion
                 },
                 {
                     extend: 'pdf',
                     text: 'PDF',
+                    action: exportarInventarioActualizado('pdfHtml5'),
                     title: 'Productos del Sistema',
                     filename: 'productos_sistema_' + operaciones.fechaArchivo(),
                     pageSize: 'LETTER',
+                    orientation: 'landscape',
                     exportOptions: operaciones.opcionesExportacion,
                     customize: function (doc) {
                         // Estilo básico
@@ -171,18 +224,11 @@ function listar() {
             text: 'Visualización de columnas'
         }
         ],
-        "ajax": {
-            url: '../ajax/producto.php?op=listar',
-            type: "get",
-            dataType: "json",
-            error: function (e) {
-                console.log(e.responseText);
-            }
-        },
         "bDestroy": true,
         "pageLength": 10,
         "lengthMenu": [[5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"]],
-        "order": [[0, "desc"]],
+        "order": [[5, "asc"], [1, "asc"]],
+        "columnDefs": [{ targets: [0, 8], orderable: false }],
         "language": {
             "sProcessing": "Procesando...",
             "sLengthMenu": "Mostrar _MENU_ registros",
@@ -230,7 +276,7 @@ function guardaryeditar(e) {
         success: function (datos) {
             cargarFichaProducto(datos);
             $('#estadoGuardadoArticulo').text(datos.mensaje);
-            tabla.ajax.reload();
+            actualizarInventario();
         },
         complete: function () {
             $('#btnGuardar, #btnCancelar').prop('disabled', false);
@@ -302,7 +348,7 @@ function desactivar(idproducto) {
         if (result) {
             $.post("../ajax/producto.php?op=desactivar", { idproducto: idproducto }, function (e) {
                 bootbox.alert(e);
-                tabla.ajax.reload();
+                actualizarInventario();
             });
         }
     });
@@ -313,7 +359,7 @@ function activar(idproducto) {
         if (result) {
             $.post("../ajax/producto.php?op=activar", { idproducto: idproducto }, function (e) {
                 bootbox.alert(e);
-                tabla.ajax.reload();
+                actualizarInventario();
             });
         }
     });

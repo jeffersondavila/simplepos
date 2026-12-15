@@ -105,13 +105,16 @@ class Consultas
             p.preciocompra,
             p.precioventa,
             c.nombre as categoria,
+            CONCAT(e.nombre, ' / ', s.nombre) AS ubicacion,
             (SELECT COUNT(*) FROM detalleventa dv 
              INNER JOIN venta v ON dv.idventa = v.idventa
              WHERE dv.idproducto = p.idproducto AND v.estado = 1) as num_ventas
             FROM producto p 
             LEFT JOIN categoria c ON p.idcategoria = c.idcategoria
-            WHERE p.stock <= 10 AND p.estado = 1
-            ORDER BY p.stock ASC, num_ventas DESC
+            JOIN sucursal s ON s.idsucursal = p.idsucursal
+            JOIN empresa e ON e.idempresa = s.idempresa
+            WHERE p.stock <= 10 AND p.estado = 1 AND s.estado = 1 AND e.estado = 1
+            ORDER BY p.stock ASC, num_ventas DESC, p.idproducto ASC
             LIMIT 7";
         return ejecutarConsulta($sql);
     }

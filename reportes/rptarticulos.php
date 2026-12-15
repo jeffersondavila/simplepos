@@ -8,8 +8,8 @@ class InventarioPdf extends PDF_MC_Table
 {
     public function Header()
     {
-        $columnas = ['Producto' => 40, 'Categoría' => 28, 'Código' => 24, 'Sucursal' => 30, 'Stock' => 14,
-            'Precio compra' => 27, 'Precio venta' => 27];
+        $columnas = ['Producto' => 36, 'Categoría' => 21, 'Código' => 23, 'Sucursal' => 43, 'Stock' => 20,
+            'Precio compra' => 24, 'Precio venta' => 23];
 
         $this->SetFont('Arial', 'B', 12);
         $this->Cell(0, 8, 'INVENTARIO DE PRODUCTOS - PRECIOS VIGENTES', 0, 1, 'C');
@@ -42,7 +42,7 @@ $registros = (new Producto())->listar();
 
 while ($reg = $registros->fetch_object()) {
     $valores = [
-        $reg->nombre, $reg->categoria, $reg->codigo, $reg->sucursal, (string) $reg->stock,
+        $reg->nombre, $reg->categoria, $reg->codigo, $reg->ubicacion, (string) $reg->stock,
         PRO_MONEDA . ' ' . number_format($reg->preciocompra, 2),
         PRO_MONEDA . ' ' . number_format($reg->precioventa, 2),
     ];
