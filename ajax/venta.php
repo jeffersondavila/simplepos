@@ -127,7 +127,9 @@ try {
             requerirPermiso('ventas');
             $metodos = $venta->listarMetodosPago();
             while ($metodo = $metodos->fetch_object()) {
-                echo '<option value="' . htmlspecialchars($metodo->codigo, ENT_QUOTES) . '">' . htmlspecialchars($metodo->nombre) . '</option>';
+                $tipo = tipoMetodoPago($metodo->nombre) ?? '';
+                echo '<option value="' . (int) $metodo->idmetodopago . '" data-tipo="' . htmlspecialchars($tipo, ENT_QUOTES) . '">' .
+                    htmlspecialchars($metodo->nombre) . '</option>';
             }
             break;
     }

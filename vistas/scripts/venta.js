@@ -3,6 +3,7 @@ let tablaProductos;
 let guardando = false;
 let totalVenta = 0;
 let clienteGenericoId = '';
+let idEfectivo = '';
 const nombresMetodo = {};
 const plantillaVenta = $('#detalles').html();
 const lectorQr = crearLectorQr('venta', '#idsucursal', producto =>
@@ -36,16 +37,23 @@ function init() {
 
     $.get('../ajax/venta.php?op=listarMetodosPago').done(function (opciones) {
         const selector = $('#metodopago').html(opciones);
-        selector.find('option').each(function () { nombresMetodo[this.value] = this.text; });
+        const idsPorTipo = {};
+        selector.find('option').each(function () {
+            nombresMetodo[this.value] = this.text;
+            const tipo = this.dataset.tipo;
+            if (tipo && !idsPorTipo[tipo]) idsPorTipo[tipo] = this.value;
+        });
         const grupos = [
             ['EFECTIVO', 'QR'], ['EFECTIVO', 'TRANSFERENCIA'],
             ['EFECTIVO', 'TARJETA_CREDITO'], ['EFECTIVO', 'TARJETA_DEBITO'],
             ['QR', 'TARJETA_CREDITO'], ['QR', 'TARJETA_DEBITO'],
         ];
-        grupos.filter(grupo => grupo.every(codigo => nombresMetodo[codigo])).forEach(function (grupo) {
-            selector.append(new Option(grupo.map(codigo => nombresMetodo[codigo]).join(' + '), grupo.join('+')));
+        grupos.map(grupo => grupo.map(tipo => idsPorTipo[tipo])).filter(ids => ids.every(Boolean)).forEach(function (ids) {
+            selector.append(new Option(ids.map(id => nombresMetodo[id]).join(' + '), ids.join('+')));
         });
-        if (nombresMetodo.EFECTIVO) selector.val('EFECTIVO');
+        idEfectivo = idsPorTipo.EFECTIVO || '';
+        if (idEfectivo) selector.val(idEfectivo);
+        if (!selector.children().length) selector.append(new Option('Sin métodos de pago activos', ''));
         selector.selectpicker('refresh');
         mostrarCamposPago();
     }).fail(peticion => operaciones.avisarError(peticion));
@@ -86,13 +94,14 @@ function metodosSeleccionados() {
 function mostrarCamposPago() {
     const metodos = metodosSeleccionados();
     const campos = $('#campos-pago').empty();
-    metodos.forEach(function (codigo) {
-        const id = 'monto_' + codigo.toLowerCase();
+    metodos.forEach(function (idMetodo) {
+        const id = 'monto_' + idMetodo;
+        const esEfectivo = idMetodo === idEfectivo;
         const campo = $('<div>').addClass('form-group col-sm-4');
-        const etiqueta = codigo === 'EFECTIVO' ? 'Efectivo recibido' : nombresMetodo[codigo];
+        const etiqueta = esEfectivo ? 'Efectivo recibido' : nombresMetodo[idMetodo];
         $('<label>').attr('for', id).text(`${etiqueta} (${window.POS_MONEDA})`).appendTo(campo);
         $('<input>').addClass('form-control').attr({ id, type: 'number', min: '0.01', step: '0.01', max: '99999999.99' })
-            .prop({ required: true, readOnly: metodos.length === 1 && codigo !== 'EFECTIVO' })
+            .prop({ required: true, readOnly: metodos.length === 1 && !esEfectivo })
             .appendTo(campo);
         campo.appendTo(campos);
     });
@@ -129,18 +138,18 @@ function actualizarTotales() {
 
 function calcularPago() {
     const metodos = metodosSeleccionados();
-    const esSoloPagoElectronico = metodos.length === 1 && metodos[0] !== 'EFECTIVO';
+    const esSoloPagoElectronico = metodos.length === 1 && metodos[0] !== idEfectivo;
     if (esSoloPagoElectronico) {
-        $('#monto_' + metodos[0].toLowerCase()).val(totalVenta > 0 ? operaciones.decimal(totalVenta) : '');
+        $('#monto_' + metodos[0]).val(totalVenta > 0 ? operaciones.decimal(totalVenta) : '');
     }
 
     let totalElectronico = 0;
     let efectivo = null;
     let importesValidos = true;
-    metodos.forEach(function (codigo) {
-        const monto = operaciones.centavos($('#monto_' + codigo.toLowerCase()).val());
+    metodos.forEach(function (idMetodo) {
+        const monto = operaciones.centavos($('#monto_' + idMetodo).val());
         importesValidos = importesValidos && monto > 0;
-        if (codigo === 'EFECTIVO') efectivo = monto;
+        if (idMetodo === idEfectivo) efectivo = monto;
         else totalElectronico += monto;
     });
 
@@ -382,9 +391,9 @@ function guardarVenta(evento) {
     lectorQr.cerrar();
     const datos = new FormData(this);
     datos.set('idsucursal', $('#idsucursal').val());
-    metodosSeleccionados().forEach(function (codigo, indice) {
-        const importe = $('#monto_' + codigo.toLowerCase()).val();
-        const campo = codigo === 'EFECTIVO' ? 'efectivo_recibido' : 'monto';
+    metodosSeleccionados().forEach(function (idMetodo, indice) {
+        const importe = $('#monto_' + idMetodo).val();
+        const campo = idMetodo === idEfectivo ? 'efectivo_recibido' : 'monto';
         datos.append('pagos_detalle[' + indice + '][' + campo + ']', importe);
     });
 

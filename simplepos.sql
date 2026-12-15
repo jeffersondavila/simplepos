@@ -172,12 +172,10 @@ CREATE TABLE `detallecompra` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `metodos_pago` (
-  `id_metodo` int(11) NOT NULL AUTO_INCREMENT,
-  `codigo` varchar(32) DEFAULT NULL,
+  `idmetodopago` int(11) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(100) NOT NULL,
-  `estado` tinyint(1) NOT NULL DEFAULT 1,
-  PRIMARY KEY (`id_metodo`),
-  UNIQUE KEY `metodos_pago_codigo` (`codigo`)
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`idmetodopago`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `venta` (
@@ -196,7 +194,7 @@ CREATE TABLE `venta` (
   CONSTRAINT `venta_ibfk_1` FOREIGN KEY (`idcliente`) REFERENCES `persona` (`idpersona`),
   CONSTRAINT `venta_ibfk_2` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`),
   CONSTRAINT `venta_sucursal_fk` FOREIGN KEY (`idsucursal`) REFERENCES `sucursal` (`idsucursal`),
-  CONSTRAINT `venta_metodo_pago_fk` FOREIGN KEY (`idmetodo`) REFERENCES `metodos_pago` (`id_metodo`)
+  CONSTRAINT `venta_metodo_pago_fk` FOREIGN KEY (`idmetodo`) REFERENCES `metodos_pago` (`idmetodopago`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `detalleventa` (
@@ -228,7 +226,7 @@ CREATE TABLE `pagos_venta` (
   KEY `idventa` (`idventa`),
   KEY `idmetodo` (`idmetodo`),
   CONSTRAINT `pagos_venta_ibfk_1` FOREIGN KEY (`idventa`) REFERENCES `venta` (`idventa`),
-  CONSTRAINT `pagos_venta_ibfk_2` FOREIGN KEY (`idmetodo`) REFERENCES `metodos_pago` (`id_metodo`)
+  CONSTRAINT `pagos_venta_ibfk_2` FOREIGN KEY (`idmetodo`) REFERENCES `metodos_pago` (`idmetodopago`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `traspaso` (
@@ -267,9 +265,9 @@ INSERT INTO `permiso` (`idpermiso`, `nombre`) VALUES
 (1, 'Escritorio'), (2, 'Almacén'), (3, 'Compras'), (4, 'Ventas'),
 (5, 'Acceso'), (6, 'Consulta de compras'), (7, 'Consulta de ventas'), (8, 'Configuración');
 
-INSERT INTO `metodos_pago` (`id_metodo`, `codigo`, `nombre`) VALUES
-(1, 'EFECTIVO', 'Efectivo'),
-(2, 'TARJETA_CREDITO', 'Tarjeta de crédito'),
-(3, 'TARJETA_DEBITO', 'Tarjeta de débito'),
-(4, 'TRANSFERENCIA', 'Transferencia bancaria'),
-(5, 'QR', 'QR');
+INSERT INTO `metodos_pago` (`idmetodopago`, `nombre`, `activo`) VALUES
+(1, 'Efectivo', 1),
+(2, 'Tarjeta de crédito', 1),
+(3, 'Tarjeta de débito', 1),
+(4, 'Transferencia bancaria', 1),
+(5, 'QR', 1);

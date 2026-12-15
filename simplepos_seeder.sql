@@ -10,13 +10,13 @@ SET time_zone = '-06:00';
 -- ========================================================
 -- MÉTODOS DE PAGO
 -- ========================================================
-INSERT INTO `metodos_pago` (`codigo`, `nombre`) VALUES
-('EFECTIVO', 'Efectivo'),
-('TARJETA_CREDITO', 'Tarjeta de crédito'),
-('TARJETA_DEBITO', 'Tarjeta de débito'),
-('TRANSFERENCIA', 'Transferencia bancaria'),
-('QR', 'QR')
-ON DUPLICATE KEY UPDATE `id_metodo` = `metodos_pago`.`id_metodo`;
+INSERT INTO `metodos_pago` (`idmetodopago`, `nombre`, `activo`) VALUES
+(1, 'Efectivo', 1),
+(2, 'Tarjeta de crédito', 1),
+(3, 'Tarjeta de débito', 1),
+(4, 'Transferencia bancaria', 1),
+(5, 'QR', 1)
+ON DUPLICATE KEY UPDATE `idmetodopago` = `metodos_pago`.`idmetodopago`;
 
 -- ========================================================
 -- EMPRESA

@@ -1,19 +1,19 @@
 <?php
 require_once __DIR__ . '/Inventario.php';
 require_once __DIR__ . '/../config/Importe.php';
+require_once __DIR__ . '/../config/metodos_pago.php';
 
 class Venta
 {
-    public const RESUMEN_METODO_PAGO = "COALESCE(NULLIF(v.metodopago, ''),
-        (SELECT nombre FROM metodos_pago WHERE id_metodo = v.idmetodo),
+    public const RESUMEN_METODO_PAGO = "COALESCE(mp.nombre,
         (SELECT GROUP_CONCAT(m.nombre ORDER BY p.id_pago SEPARATOR ' + ')
-         FROM pagos_venta p JOIN metodos_pago m ON m.id_metodo = p.idmetodo
-         WHERE p.idventa = v.idventa))";
+         FROM pagos_venta p JOIN metodos_pago m ON m.idmetodopago = p.idmetodo
+         WHERE p.idventa = v.idventa), NULLIF(v.metodopago, ''))";
 
     public function listarMetodosPago()
     {
-        return ejecutarConsulta('SELECT id_metodo, codigo, nombre FROM metodos_pago
-            WHERE estado = 1 AND codigo IS NOT NULL ORDER BY id_metodo');
+        return ejecutarConsulta('SELECT idmetodopago, nombre FROM metodos_pago
+            WHERE activo = 1 ORDER BY idmetodopago');
     }
 
     public function insertar($idcliente, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados, $descuento, $metodo, $pagos)
@@ -85,26 +85,37 @@ class Venta
         if (!is_string($metodo) || !is_array($pagos) || !$pagos) {
             throw new DomainException('Seleccione un método de pago e ingrese el importe.');
         }
-        $codigos = array_map('trim', explode('+', strtoupper($metodo)));
-        $codigos = array_map(static function ($codigo) {
-            return $codigo === 'TARJETA' ? 'TARJETA_CREDITO' : $codigo;
-        }, $codigos);
-        if (count($codigos) !== count($pagos) || count(array_unique($codigos)) !== count($codigos)) {
+        $tiposPorId = [];
+        $idsPorTipo = [];
+        foreach ($this->listarMetodosPago()->fetch_all(MYSQLI_ASSOC) as $fila) {
+            $id = (int) $fila['idmetodopago'];
+            $tipo = tipoMetodoPago($fila['nombre']);
+            $tiposPorId[$id] = $tipo ?? '';
+            if ($tipo !== null) {
+                $idsPorTipo[$tipo] ??= $id;
+            }
+        }
+        $seleccion = array_map('trim', explode('+', strtoupper($metodo)));
+        $ids = array_map(static function ($valor) use ($idsPorTipo) {
+            $id = filter_var($valor, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
+            return $id ?: ($idsPorTipo[$valor === 'TARJETA' ? 'TARJETA_CREDITO' : $valor] ?? 0);
+        }, $seleccion);
+        if (count($ids) !== count($pagos) || count(array_unique($ids)) !== count($ids)) {
             throw new DomainException('Los importes deben corresponder a los métodos de pago seleccionados.');
         }
 
-        $catalogo = array_column($this->listarMetodosPago()->fetch_all(MYSQLI_ASSOC), null, 'codigo');
         $pagos = array_values($pagos);
         $totalNoEfectivo = 0;
         $indiceEfectivo = null;
         $aplicados = [];
-        foreach ($codigos as $indice => $codigo) {
-            if (!isset($catalogo[$codigo]) || !is_array($pagos[$indice])) {
+        foreach ($ids as $indice => $id) {
+            if (!isset($tiposPorId[$id]) || !is_array($pagos[$indice])) {
                 throw new DomainException('Uno de los métodos de pago no está disponible.');
             }
 
             $entrada = $pagos[$indice];
-            $monto = $codigo === 'EFECTIVO'
+            $esEfectivo = $tiposPorId[$id] === 'EFECTIVO';
+            $monto = $esEfectivo
                 ? Importe::centavos($entrada['efectivo_recibido'] ?? $entrada['monto'] ?? '')
                 : Importe::centavos($entrada['monto'] ?? '');
             if ($monto <= 0) {
@@ -112,12 +123,12 @@ class Venta
             }
 
             $aplicados[$indice] = [
-                'idmetodo' => (int) $catalogo[$codigo]['id_metodo'],
+                'idmetodo' => $id,
                 'monto' => Importe::decimal($monto),
                 'recibido' => null,
                 'cambio' => null,
             ];
-            if ($codigo === 'EFECTIVO') {
+            if ($esEfectivo) {
                 $indiceEfectivo = $indice;
                 $efectivoRecibido = $monto;
             } else {
@@ -171,6 +182,7 @@ class Venta
              FROM venta v
              JOIN persona p ON p.idpersona = v.idcliente
              JOIN usuarios u ON u.idusuario = v.idusuario
+             LEFT JOIN metodos_pago mp ON mp.idmetodopago = v.idmetodo
              LEFT JOIN sucursal s ON s.idsucursal = v.idsucursal
              LEFT JOIN empresa e ON e.idempresa = s.idempresa
              WHERE v.idventa = ?",
@@ -181,12 +193,12 @@ class Venta
     public function listarPagosVenta(int $idventa)
     {
         return ejecutarPreparada(
-            "SELECT p.id_pago, p.idventa, p.idmetodo, m.nombre AS metodo_nombre, m.codigo,
+            "SELECT p.id_pago, p.idventa, p.idmetodo, m.nombre AS metodo_nombre,
                 CASE WHEN p.efectivo_recibido IS NOT NULL AND p.efectivo_cambio IS NOT NULL
                     THEN p.efectivo_recibido - p.efectivo_cambio ELSE p.monto END AS monto,
                 p.efectivo_recibido, p.efectivo_cambio, p.fecha_pago, p.estado
              FROM pagos_venta p
-             JOIN metodos_pago m ON m.id_metodo = p.idmetodo
+             JOIN metodos_pago m ON m.idmetodopago = p.idmetodo
              WHERE p.idventa = ? ORDER BY p.id_pago",
             [$idventa]
         );
@@ -215,6 +227,7 @@ class Venta
              FROM venta v
              JOIN persona p ON p.idpersona = v.idcliente
              JOIN usuarios u ON u.idusuario = v.idusuario
+             LEFT JOIN metodos_pago mp ON mp.idmetodopago = v.idmetodo
              LEFT JOIN sucursal s ON s.idsucursal = v.idsucursal
              ORDER BY v.idventa DESC"
         );

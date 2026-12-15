@@ -157,7 +157,7 @@ php migraciones/002_historial_precios.php
 php migraciones/003_catalogo_metodos_pago.php
 ```
 
-La migración agrega las sucursales a compras, ventas y traspasos, identifica los medios de pago por código y corrige las asignaciones si detecta el catálogo de permisos de la demostración anterior. Los usuarios deben volver a iniciar sesión para cargar sus permisos actuales.
+La migración `001` agrega las sucursales a compras, ventas y traspasos y corrige las asignaciones si detecta el catálogo de permisos de la demostración anterior. Los usuarios deben volver a iniciar sesión para cargar sus permisos actuales.
 
 Las ventas históricas conservan el total, el detalle y los pagos originales. El ticket identifica las diferencias si los registros de una venta antigua no cuadran. Los traspasos históricos completados conservan su estado y sus saldos. Para completar una solicitud antigua pendiente con un solo origen, seleccione su destino en el listado.
 
@@ -165,7 +165,7 @@ En una operación nueva, ventas y compras se registran en una sola sucursal. Los
 
 La migración `002` agrega **Historial de precios** al listado de artículos. Desde el primer cambio, la bitácora guarda los precios de compra y venta anteriores y nuevos, la fecha, la sucursal y el usuario. Las compras, ventas y recibos históricos conservan los importes registrados en sus renglones. El reporte de inventario muestra precios vigentes.
 
-La migración `003` carga efectivo, tarjetas de crédito y débito, transferencia bancaria y QR en el catálogo. Cada venta con un solo método queda vinculada a su registro en el catálogo. Las ventas mixtas conservan sus métodos e importes en el detalle de pagos. Para las ventas históricas sin ese detalle se vinculan los métodos reconocidos y se conserva la descripción original.
+La migración `003` deja el catálogo con `idmetodopago`, `nombre` y `activo`. Las ventas de un solo método y cada cobro se vinculan al catálogo por el identificador numérico. Para las ventas históricas sin detalle se vinculan los métodos reconocidos y se conserva la descripción original.
 
 ---
 

@@ -110,8 +110,9 @@ $pdf->separar();
 
 if (!$comprobante['pagos']) {
     $pdf->texto('Sin desglose de pagos registrado.');
-    if ($venta['metodopago']) {
-        $pdf->texto('Método registrado ' . $venta['metodopago']);
+    $metodoRegistrado = $venta['metodopago_historico'] ?: $venta['metodopago'];
+    if ($metodoRegistrado) {
+        $pdf->texto('Método registrado ' . $metodoRegistrado);
     }
 } else {
     $pdf->SetFont('Arial', 'B', 8);

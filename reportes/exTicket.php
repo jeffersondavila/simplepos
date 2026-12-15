@@ -93,7 +93,8 @@ function textoTicketHtml($valor): string
     </table>
 <?php else: ?>
     <p>Sin desglose de pagos registrado.</p>
-    <?php if ($venta['metodopago']): ?><p>Método registrado <?= textoTicketHtml($venta['metodopago']) ?></p><?php endif; ?>
+    <?php $metodoRegistrado = $venta['metodopago_historico'] ?: $venta['metodopago']; ?>
+    <?php if ($metodoRegistrado): ?><p>Método registrado <?= textoTicketHtml($metodoRegistrado) ?></p><?php endif; ?>
 <?php endif; ?>
 
 <footer>

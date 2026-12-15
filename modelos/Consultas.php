@@ -38,6 +38,7 @@ class Consultas
                 FROM venta v 
                 INNER JOIN usuarios u ON v.idusuario=u.idusuario 
                 INNER JOIN persona p ON v.idcliente=p.idpersona 
+                LEFT JOIN metodos_pago mp ON mp.idmetodopago = v.idmetodo
                 LEFT JOIN sucursal s ON s.idsucursal = v.idsucursal
                 WHERE v.fechacreacion >= ? AND v.fechacreacion < DATE_ADD(?, INTERVAL 1 DAY)";
 
