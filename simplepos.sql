@@ -261,13 +261,3 @@ CREATE TABLE `detalletraspaso` (
   CONSTRAINT `detalletraspaso_destino_fk` FOREIGN KEY (`idproducto_destino`) REFERENCES `producto` (`idproducto`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
-INSERT INTO `permiso` (`idpermiso`, `nombre`) VALUES
-(1, 'Escritorio'), (2, 'Almacén'), (3, 'Compras'), (4, 'Ventas'),
-(5, 'Acceso'), (6, 'Consulta de compras'), (7, 'Consulta de ventas'), (8, 'Configuración');
-
-INSERT INTO `metodos_pago` (`idmetodopago`, `nombre`, `activo`) VALUES
-(1, 'Efectivo', 1),
-(2, 'Tarjeta de crédito', 1),
-(3, 'Tarjeta de débito', 1),
-(4, 'Transferencia bancaria', 1),
-(5, 'QR', 1);
