@@ -4,7 +4,37 @@ require_once "../config/global.php";
 iniciarSesionSegura();
 
 // Obtener el nombre del archivo actual
-$current_file = basename($_SERVER['PHP_SELF']);
+$current_file = basename($_SERVER['SCRIPT_NAME'] ?? '');
+$seccionesMenu = [
+  'almacen' => ['Almacen', 'fa-laptop', [
+    'articulo.php' => 'Articulos',
+    'etiquetasqr.php' => 'Etiquetas QR',
+    'categoria.php' => 'Categorias',
+    'traspaso.php' => 'Traspaso',
+  ]],
+  'compras' => ['Compras', 'fa-th', [
+    'ingreso.php' => 'Ingresos',
+    'proveedor.php' => 'Proveedores',
+  ]],
+  'ventas' => ['Ventas', 'fa-shopping-cart', [
+    'venta.php' => 'Ventas',
+    'cliente.php' => 'Clientes',
+  ]],
+  'acceso' => ['Acceso', 'fa-folder', [
+    'usuario.php' => 'Usuarios',
+    'permiso.php' => 'Permisos',
+  ]],
+  'configuracion' => ['Configuración', 'fa-cogs', [
+    'empresa.php' => 'Datos Empresa',
+    'sucursal.php' => 'Sucursales',
+  ]],
+  'consultac' => ['Consulta Compras', 'fa-bar-chart', [
+    'comprasfecha.php' => 'Compras por fechas',
+  ]],
+  'consultav' => ['Consulta Ventas', 'fa-bar-chart', [
+    'ventasfechacliente.php' => 'Consulta Ventas',
+  ]],
+];
 $usuarioImagen = !empty($_SESSION['imagen']) ? '../files/usuarios/' . rawurlencode((string) $_SESSION['imagen']) : '../public/img/avatar.png';
 $usuarioNombre = htmlspecialchars((string) ($_SESSION['nombre'] ?? ''), ENT_QUOTES, 'UTF-8');
 $usuarioApellidoPaterno = htmlspecialchars((string) ($_SESSION['apellidopaterno'] ?? ''), ENT_QUOTES, 'UTF-8');
@@ -103,129 +133,39 @@ $usuarioCargo = htmlspecialchars((string) ($_SESSION['cargo'] ?? ''), ENT_QUOTES
         <!-- sidebar menu: : style can be found in sidebar.less -->
         <ul class="sidebar-menu" data-widget="tree">
           <br>
-          <?php
-          if ($_SESSION['escritorio'] == 1) {
-            echo ' <li><a href="escritorio.php"><i class="fa  fa-dashboard (alias)"></i> <span>Escritorio</span></a>
-        </li>';
-          }
-          ?>
-          <?php
-          if ($_SESSION['almacen'] == 1) {
-            echo ' <li class="treeview">
-          <a href="#">
-            <i class="fa fa-laptop"></i> <span>Almacen</span>
-            <span class="pull-right-container">
-              <i class="fa fa-angle-left pull-right"></i>
-            </span>
-          </a>
-          <ul class="treeview-menu">
-            <li><a href="articulo.php"><i class="fa fa-circle-o"></i> Articulos</a></li>
-            <li><a href="etiquetasqr.php"><i class="fa fa-circle-o" aria-hidden="true"></i> Etiquetas QR</a></li>
-            <li><a href="categoria.php"><i class="fa fa-circle-o"></i> Categorias</a></li>
-            <li><a href="traspaso.php"><i class="fa fa-circle-o"></i> Traspaso</a></li>
-          </ul>
-        </li>';
-          }
-          ?>
-          <?php
-          if ($_SESSION['compras'] == 1) {
-            echo ' <li class="treeview">
-          <a href="#">
-            <i class="fa fa-th"></i> <span>Compras</span>
-            <span class="pull-right-container">
-              <i class="fa fa-angle-left pull-right"></i>
-            </span>
-          </a>
-          <ul class="treeview-menu">
-            <li><a href="ingreso.php"><i class="fa fa-circle-o"></i> Ingresos</a></li>
-            <li><a href="proveedor.php"><i class="fa fa-circle-o"></i> Proveedores</a></li>
-          </ul>
-        </li>';
-          }
-          ?>
-
-          <?php
-          if ($_SESSION['ventas'] == 1) {
-            echo '<li class="treeview">
-          <a href="#">
-            <i class="fa fa-shopping-cart"></i> <span>Ventas</span>
-            <span class="pull-right-container">
-              <i class="fa fa-angle-left pull-right"></i>
-            </span>
-          </a>
-          <ul class="treeview-menu">
-            <li><a href="venta.php"><i class="fa fa-circle-o"></i> Ventas</a></li>
-            <li><a href="cliente.php"><i class="fa fa-circle-o"></i> Clientes</a></li>
-          </ul>
-        </li>';
-          }
-          ?>
-
-          <?php
-          if ($_SESSION['acceso'] == 1) {
-            echo '  <li class="treeview">
-          <a href="#">
-            <i class="fa fa-folder"></i> <span>Acceso</span>
-            <span class="pull-right-container">
-              <i class="fa fa-angle-left pull-right"></i>
-            </span>
-          </a>
-          <ul class="treeview-menu">
-            <li><a href="usuario.php"><i class="fa fa-circle-o"></i> Usuarios</a></li>
-            <li><a href="permiso.php"><i class="fa fa-circle-o"></i> Permisos</a></li>
-          </ul>
-        </li>';
-          }
-          ?>
-
-          <?php
-          if ($_SESSION['configuracion'] == 1) {  // Asumiendo que agregarás este permiso
-            echo '<li class="treeview">
-          <a href="#">
-            <i class="fa fa-cogs"></i> <span>Configuración</span>
-            <span class="pull-right-container">
-              <i class="fa fa-angle-left pull-right"></i>
-            </span>
-          </a>
-          <ul class="treeview-menu">
-            <li><a href="empresa.php"><i class="fa fa-circle-o"></i> Datos Empresa</a></li>
-            <li><a href="sucursal.php"><i class="fa fa-circle-o"></i> Sucursales</a></li>
-          </ul>
-        </li>';
-          }
-          ?>
-          <?php
-          if ($_SESSION['consultac'] == 1) {
-            echo '     <li class="treeview">
-          <a href="#">
-            <i class="fa fa-bar-chart"></i> <span>Consulta Compras</span>
-            <span class="pull-right-container">
-              <i class="fa fa-angle-left pull-right"></i>
-            </span>
-          </a>
-          <ul class="treeview-menu">
-            <li><a href="comprasfecha.php"><i class="fa fa-circle-o"></i>Compras por fechas</a></li>
-          </ul>
-        </li>';
-          }
-          ?>
-
-          <?php
-          if ($_SESSION['consultav'] == 1) {
-            echo '<li class="treeview">
-          <a href="#">
-            <i class="fa fa-bar-chart"></i> <span>Consulta Ventas</span>
-            <span class="pull-right-container">
-              <i class="fa fa-angle-left pull-right"></i>
-            </span>
-          </a>
-          <ul class="treeview-menu">
-            <li><a href="ventasfechacliente.php"><i class="fa fa-circle-o"></i> Consulta Ventas</a></li>
-
-          </ul>
-        </li>';
-          }
-          ?>
+          <?php if (($_SESSION['escritorio'] ?? 0) == 1): ?>
+            <?php $escritorioActivo = $current_file === 'escritorio.php'; ?>
+            <li<?= $escritorioActivo ? ' class="active"' : '' ?>>
+              <a href="escritorio.php"<?= $escritorioActivo ? ' aria-current="page"' : '' ?>>
+                <i class="fa fa-dashboard" aria-hidden="true"></i> <span>Escritorio</span>
+              </a>
+            </li>
+          <?php endif; ?>
+          <?php foreach ($seccionesMenu as $permisoMenu => [$tituloMenu, $iconoMenu, $paginasMenu]): ?>
+            <?php
+            if (($_SESSION[$permisoMenu] ?? 0) != 1) {
+              continue;
+            }
+            ?>
+            <li class="treeview<?= isset($paginasMenu[$current_file]) ? ' active' : '' ?>">
+              <a href="#">
+                <i class="fa <?= $iconoMenu ?>" aria-hidden="true"></i> <span><?= $tituloMenu ?></span>
+                <span class="pull-right-container">
+                  <i class="fa fa-angle-left pull-right" aria-hidden="true"></i>
+                </span>
+              </a>
+              <ul class="treeview-menu">
+                <?php foreach ($paginasMenu as $rutaMenu => $nombreMenu): ?>
+                  <?php $paginaActiva = $rutaMenu === $current_file; ?>
+                  <li<?= $paginaActiva ? ' class="active"' : '' ?>>
+                    <a href="<?= $rutaMenu ?>"<?= $paginaActiva ? ' aria-current="page"' : '' ?>>
+                      <i class="fa fa-circle-o" aria-hidden="true"></i> <?= $nombreMenu ?>
+                    </a>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+            </li>
+          <?php endforeach; ?>
         </ul>
       </section>
       <!-- /.sidebar -->
