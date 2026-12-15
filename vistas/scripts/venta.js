@@ -63,6 +63,7 @@ function mostrarform(visible) {
     $('#idcliente').prop('disabled', false).val(clienteGenericoId).selectpicker('refresh');
     $('#idsucursal').prop('disabled', false).val('').selectpicker('refresh');
     seleccionarSucursalUnica();
+    $('#grupoMetodoPago').show();
     $('#metodopago').prop('disabled', false).selectpicker('refresh');
     $('#referencia-venta').hide().empty();
     $('#btnAgregarArt, #btnEscanearQr, #btnGuardar').show();
@@ -424,6 +425,7 @@ function mostrar(idventa) {
         $('#idventa').val(venta.idventa);
         $('#idcliente').val(venta.idcliente).prop('disabled', true).selectpicker('refresh');
         $('#idsucursal, #metodopago').prop('disabled', true).selectpicker('refresh');
+        $('#grupoMetodoPago').hide();
         $('#referencia-venta').text([
             'Venta #' + venta.idventa, venta.fecha, venta.sucursal || 'Sucursal sin registrar',
             Number(venta.estado) === 0 ? 'Anulada' : 'Aceptada',
@@ -438,6 +440,10 @@ function mostrar(idventa) {
             $('<p>').text(pago.metodo_nombre + ' · ' + moneda + ' ' + pago.monto + efectivo +
                 (pago.estado === 'ANULADO' ? ' · Anulado' : '')).appendTo(pagos);
         });
+        if (!venta.pagos.length) {
+            const metodo = venta.metodopago ? 'Método registrado ' + venta.metodopago : 'Sin método de pago registrado.';
+            $('<p>').text(metodo).appendTo(pagos);
+        }
         $('#resumen-pago').empty();
     }).fail(peticion => operaciones.avisarError(peticion));
 }

@@ -70,8 +70,8 @@ function textoTicketHtml($valor): string
 
 <?php if ($comprobante['pagos']): ?>
     <h2><?= $anulada ? 'Pagos anulados' : 'Pagos aplicados' ?></h2>
-    <?php if (!$venta['idsucursal'] && $venta['metodopago']): ?>
-        <p>Método declarado en la venta <?= textoTicketHtml($venta['metodopago']) ?></p>
+    <?php if (!$venta['idsucursal'] && $venta['metodopago_historico']): ?>
+        <p>Método declarado en la venta <?= textoTicketHtml($venta['metodopago_historico']) ?></p>
     <?php endif; ?>
     <table>
         <?php foreach ($comprobante['pagos'] as $pago): ?>

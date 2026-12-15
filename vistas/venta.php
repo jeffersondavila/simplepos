@@ -35,7 +35,7 @@ if (!isset($_SESSION['nombre'])) {
                       <th>Fecha</th>
                       <th>Cliente</th>
                       <th>Usuario</th>
-                      <th>Método Pago</th>
+                      <th>Método de pago</th>
                       <th>Total de venta (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                       <th>Estado</th>
                       <th>Sucursal</th>
@@ -62,8 +62,8 @@ if (!isset($_SESSION['nombre'])) {
                       </select>
                     </div>
 
-                    <div class="form-group col-lg-3 col-md-3 col-xs-6">
-                      <label for="metodopago">Método Pago <span class="text-danger">(*)</span></label>
+                    <div id="grupoMetodoPago" class="form-group col-lg-3 col-md-3 col-xs-6">
+                      <label for="metodopago">Método de pago <span class="text-danger">(*)</span></label>
                       <select name="metodopago" id="metodopago" class="form-control selectpicker" required>
                         <option value="">Seleccione un método de pago</option>
                       </select>
@@ -177,7 +177,7 @@ if (!isset($_SESSION['nombre'])) {
   ?>
     <script src="../public/js/jsQR-1.4.0.js"></script>
     <script src="scripts/lector_qr.js"></script>
-    <script src="scripts/venta.js"></script>
+    <script src="scripts/venta.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/venta.js') ?>"></script>
 <?php
   }
 }

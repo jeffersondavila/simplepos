@@ -4,6 +4,12 @@ require_once __DIR__ . '/../config/Importe.php';
 
 class Venta
 {
+    public const RESUMEN_METODO_PAGO = "COALESCE(NULLIF(v.metodopago, ''),
+        (SELECT nombre FROM metodos_pago WHERE id_metodo = v.idmetodo),
+        (SELECT GROUP_CONCAT(m.nombre ORDER BY p.id_pago SEPARATOR ' + ')
+         FROM pagos_venta p JOIN metodos_pago m ON m.id_metodo = p.idmetodo
+         WHERE p.idventa = v.idventa))";
+
     public function listarMetodosPago()
     {
         return ejecutarConsulta('SELECT id_metodo, codigo, nombre FROM metodos_pago
@@ -48,12 +54,12 @@ class Venta
             }
 
             $pagosAplicados = $this->prepararPagos($metodo, $pagos, $total);
+            $idmetodo = count($pagosAplicados) === 1 ? $pagosAplicados[0]['idmetodo'] : null;
             Inventario::mover($movimientos);
-            $nombresPago = array_column($pagosAplicados, 'nombre');
             $idventa = insertarYObtenerId(
-                'INSERT INTO venta (idcliente, idusuario, idsucursal, totalventa, metodopago, fechacreacion, estado)
+                'INSERT INTO venta (idcliente, idusuario, idsucursal, totalventa, idmetodo, fechacreacion, estado)
                  VALUES (?, ?, ?, ?, ?, NOW(), 1)',
-                [$idcliente, $idusuario, $sucursal, Importe::decimal($total), implode(' + ', $nombresPago)]
+                [$idcliente, $idusuario, $sucursal, Importe::decimal($total), $idmetodo]
             );
 
             foreach ($lineas as $indice => $linea) {
@@ -107,7 +113,6 @@ class Venta
 
             $aplicados[$indice] = [
                 'idmetodo' => (int) $catalogo[$codigo]['id_metodo'],
-                'nombre' => $catalogo[$codigo]['nombre'],
                 'monto' => Importe::decimal($monto),
                 'recibido' => null,
                 'cambio' => null,
@@ -154,12 +159,14 @@ class Venta
 
     public function mostrar(int $idventa)
     {
+        $metodo = self::RESUMEN_METODO_PAGO;
         return ejecutarPreparadaFila(
             "SELECT v.idventa, DATE(v.fechacreacion) AS fecha, v.fechacreacion, v.idcliente,
                 CONCAT_WS(' ', p.nombre, p.apellidopaterno, p.apellidomaterno) AS cliente,
                 p.tipodocumento, p.numdocumento,
                 u.idusuario, CONCAT_WS(' ', u.nombre, u.apellidopaterno, u.apellidomaterno) AS usuario,
-                v.totalventa, v.metodopago, v.estado, v.idsucursal, s.nombre AS sucursal,
+                v.totalventa, v.idmetodo, $metodo AS metodopago, v.metodopago AS metodopago_historico,
+                v.estado, v.idsucursal, s.nombre AS sucursal,
                 e.nombre AS empresa, e.nit, e.direccion, e.telefono
              FROM venta v
              JOIN persona p ON p.idpersona = v.idcliente
@@ -199,11 +206,12 @@ class Venta
 
     public function listar()
     {
+        $metodo = self::RESUMEN_METODO_PAGO;
         return ejecutarConsulta(
             "SELECT v.idventa, DATE(v.fechacreacion) AS fecha, v.idcliente,
                 CONCAT_WS(' ', p.nombre, p.apellidopaterno) AS cliente,
                 u.idusuario, CONCAT_WS(' ', u.nombre, u.apellidopaterno, u.apellidomaterno) AS usuario,
-                v.totalventa, v.metodopago, v.estado, s.nombre AS sucursal
+                v.totalventa, $metodo AS metodopago, v.estado, s.nombre AS sucursal
              FROM venta v
              JOIN persona p ON p.idpersona = v.idcliente
              JOIN usuarios u ON u.idusuario = v.idusuario

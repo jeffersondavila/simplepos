@@ -154,6 +154,7 @@ Durante una ventana sin operaciones y con una copia de la base, configure `.env`
 ```bash
 php migraciones/001_integridad_operativa.php
 php migraciones/002_historial_precios.php
+php migraciones/003_catalogo_metodos_pago.php
 ```
 
 La migración agrega las sucursales a compras, ventas y traspasos, identifica los medios de pago por código y corrige las asignaciones si detecta el catálogo de permisos de la demostración anterior. Los usuarios deben volver a iniciar sesión para cargar sus permisos actuales.
@@ -163,6 +164,8 @@ Las ventas históricas conservan el total, el detalle y los pagos originales. El
 En una operación nueva, ventas y compras se registran en una sola sucursal. Los traspasos buscan el mismo código de artículo en el destino y crean su ficha cuando hace falta. Si el código está duplicado dentro de una sucursal, el traspaso se detiene sin mover unidades. El historial de ajustes de stock del catálogo registra quién cambió el saldo, cuándo y en qué sucursal.
 
 La migración `002` agrega **Historial de precios** al listado de artículos. Desde el primer cambio, la bitácora guarda los precios de compra y venta anteriores y nuevos, la fecha, la sucursal y el usuario. Las compras, ventas y recibos históricos conservan los importes registrados en sus renglones. El reporte de inventario muestra precios vigentes.
+
+La migración `003` carga efectivo, tarjetas de crédito y débito, transferencia bancaria y QR en el catálogo. Cada venta con un solo método queda vinculada a su registro en el catálogo. Las ventas mixtas conservan sus métodos e importes en el detalle de pagos. Para las ventas históricas sin ese detalle se vinculan los métodos reconocidos y se conserva la descripción original.
 
 ---
 

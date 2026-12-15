@@ -117,8 +117,8 @@ if (!$comprobante['pagos']) {
     $pdf->SetFont('Arial', 'B', 8);
     $pdf->texto($anulada ? 'PAGOS ANULADOS' : 'PAGOS APLICADOS');
     $pdf->SetFont('Arial', '', 8);
-    if (!$venta['idsucursal'] && $venta['metodopago']) {
-        $pdf->texto('Método declarado en la venta ' . $venta['metodopago']);
+    if (!$venta['idsucursal'] && $venta['metodopago_historico']) {
+        $pdf->texto('Método declarado en la venta ' . $venta['metodopago_historico']);
     }
     foreach ($comprobante['pagos'] as $pago) {
         $pdf->importe($pago['metodo_nombre'], $pago['monto']);

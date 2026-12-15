@@ -8,6 +8,17 @@ SET FOREIGN_KEY_CHECKS = 0;
 SET time_zone = '-06:00';
 
 -- ========================================================
+-- MÉTODOS DE PAGO
+-- ========================================================
+INSERT INTO `metodos_pago` (`codigo`, `nombre`) VALUES
+('EFECTIVO', 'Efectivo'),
+('TARJETA_CREDITO', 'Tarjeta de crédito'),
+('TARJETA_DEBITO', 'Tarjeta de débito'),
+('TRANSFERENCIA', 'Transferencia bancaria'),
+('QR', 'QR')
+ON DUPLICATE KEY UPDATE `id_metodo` = `metodos_pago`.`id_metodo`;
+
+-- ========================================================
 -- EMPRESA
 -- ========================================================
 INSERT INTO `empresa` (`idempresa`, `nombre`, `nit`, `direccion`, `telefono`, `email`, `imagen`, `fechacreacion`, `estado`) VALUES

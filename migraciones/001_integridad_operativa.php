@@ -4,6 +4,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 require_once __DIR__ . '/../config/Conexion.php';
+require_once __DIR__ . '/soporte/metodos_pago.php';
 
 $columnas = [
     ['compra', 'idsucursal', 'ADD COLUMN idsucursal INT NULL,
@@ -16,7 +17,6 @@ $columnas = [
         ADD CONSTRAINT traspaso_destino_fk FOREIGN KEY (idsucursal_destino) REFERENCES sucursal (idsucursal)'],
     ['detalletraspaso', 'idproducto_destino', 'ADD COLUMN idproducto_destino INT NULL,
         ADD CONSTRAINT detalletraspaso_destino_fk FOREIGN KEY (idproducto_destino) REFERENCES producto (idproducto)'],
-    ['metodos_pago', 'codigo', 'ADD COLUMN codigo VARCHAR(32) NULL, ADD UNIQUE KEY metodos_pago_codigo (codigo)'],
 ];
 
 $permisos = [
@@ -32,6 +32,7 @@ $moduloPorPermisoAnterior = [1 => 8, 2 => 8, 3 => 2, 4 => 2, 5 => 3, 6 => 4, 7 =
     9 => 3, 10 => 4, 11 => 6, 12 => 7, 13 => 2, 14 => 1];
 
 try {
+    prepararTablaMetodosPago();
     foreach ($columnas as [$tabla, $columna, $definicion]) {
         $existe = ejecutarPreparadaFila('SELECT COLUMN_NAME FROM information_schema.COLUMNS
             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$tabla, $columna]);
@@ -56,27 +57,7 @@ try {
     }
 
     ejecutarTransaccion(function () use ($permisos, $demoAnterior, $moduloPorPermisoAnterior) {
-        $medios = [
-            'EFECTIVO' => ['Efectivo', 'Efectivo'],
-            'TARJETA_CREDITO' => ['Tarjeta de crédito', 'Tarjeta de credito', 'Tarjeta'],
-            'TARJETA_DEBITO' => ['Tarjeta de débito', 'Tarjeta de debito'],
-            'TRANSFERENCIA' => ['Transferencia bancaria', 'Transferencia bancaria', 'Transferencia'],
-            'QR' => ['QR', 'QR'],
-        ];
-        foreach ($medios as $codigo => $nombres) {
-            if (ejecutarPreparadaFila('SELECT id_metodo FROM metodos_pago WHERE codigo = ?', [$codigo])) {
-                continue;
-            }
-            $nombreNuevo = array_shift($nombres);
-            $marcadores = implode(',', array_fill(0, count($nombres), '?'));
-            $anterior = ejecutarPreparadaFila("SELECT id_metodo FROM metodos_pago
-                WHERE codigo IS NULL AND TRIM(nombre) IN ($marcadores) ORDER BY estado DESC, id_metodo LIMIT 1", $nombres);
-            if ($anterior) {
-                guardarCambio('UPDATE metodos_pago SET codigo = ? WHERE id_metodo = ?', [$codigo, $anterior['id_metodo']]);
-            } else {
-                guardarCambio('INSERT INTO metodos_pago (codigo, nombre) VALUES (?, ?)', [$codigo, $nombreNuevo]);
-            }
-        }
+        cargarCatalogoMetodosPago();
 
         $catalogo = ejecutarConsulta('SELECT idpermiso, nombre FROM permiso WHERE idpermiso BETWEEN 1 AND 14 ORDER BY idpermiso');
         $esDemoAnterior = array_column($catalogo->fetch_all(MYSQLI_ASSOC), 'nombre', 'idpermiso') === $demoAnterior;

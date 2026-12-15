@@ -31,8 +31,10 @@ class Consultas
     // Implementar un método para listar las ventas por fecha y cliente
     public function ventasfechacliente($fecha_inicio, $fecha_fin, $idcliente)
     {
+        require_once __DIR__ . '/Venta.php';
+        $metodo = Venta::RESUMEN_METODO_PAGO;
         $sql = "SELECT v.idventa, DATE(v.fechacreacion) AS fecha, u.nombre AS usuario, p.nombre AS cliente,
-                        v.totalventa, v.estado, v.metodopago, s.nombre AS sucursal
+                        v.totalventa, v.estado, $metodo AS metodopago, s.nombre AS sucursal
                 FROM venta v 
                 INNER JOIN usuarios u ON v.idusuario=u.idusuario 
                 INNER JOIN persona p ON v.idcliente=p.idpersona 

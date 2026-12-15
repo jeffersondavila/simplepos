@@ -186,6 +186,7 @@ CREATE TABLE `venta` (
   `idusuario` int(11) NOT NULL,
   `idsucursal` int(11) DEFAULT NULL,
   `totalventa` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `idmetodo` int(11) DEFAULT NULL,
   `metodopago` varchar(100) DEFAULT NULL,
   `fechacreacion` datetime DEFAULT NULL,
   `estado` tinyint(1) NOT NULL DEFAULT 1,
@@ -194,7 +195,8 @@ CREATE TABLE `venta` (
   KEY `idusuario` (`idusuario`),
   CONSTRAINT `venta_ibfk_1` FOREIGN KEY (`idcliente`) REFERENCES `persona` (`idpersona`),
   CONSTRAINT `venta_ibfk_2` FOREIGN KEY (`idusuario`) REFERENCES `usuarios` (`idusuario`),
-  CONSTRAINT `venta_sucursal_fk` FOREIGN KEY (`idsucursal`) REFERENCES `sucursal` (`idsucursal`)
+  CONSTRAINT `venta_sucursal_fk` FOREIGN KEY (`idsucursal`) REFERENCES `sucursal` (`idsucursal`),
+  CONSTRAINT `venta_metodo_pago_fk` FOREIGN KEY (`idmetodo`) REFERENCES `metodos_pago` (`id_metodo`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE `detalleventa` (
