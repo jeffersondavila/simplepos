@@ -205,9 +205,20 @@ class Producto
                 JOIN empresa e ON e.idempresa = s.idempresa";
     }
 
-    public function listar()
+    public function listar($sucursal = null)
     {
-        return ejecutarConsulta($this->consultaCatalogo() . ' ORDER BY e.nombre, s.nombre, s.idsucursal, p.nombre, p.idproducto');
+        $idSucursal = $sucursal === null || $sucursal === '' ? 0 : filter_var($sucursal, FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 0, 'max_range' => 2147483647]]);
+        if ($idSucursal === false) {
+            throw new DomainException('Seleccione una sucursal válida.');
+        }
+
+        $consulta = $this->consultaCatalogo();
+        $orden = ' ORDER BY e.nombre, s.nombre, s.idsucursal, p.nombre, p.idproducto';
+        if ($idSucursal > 0) {
+            return ejecutarPreparada($consulta . ' WHERE p.idsucursal = ?' . $orden, [$idSucursal]);
+        }
+        return ejecutarConsulta($consulta . $orden);
     }
 
     public function listarActivos(int $sucursal = 0)

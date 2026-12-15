@@ -8,6 +8,13 @@ if (!isset($_SESSION['nombre'])) {
 } else {
     require 'header.php';
     if ($_SESSION['almacen'] == 1) {
+        require_once __DIR__ . '/../modelos/Sucursal.php';
+        $registrosSucursales = (new Sucursal())->select(false);
+        $sucursalesInventario = [];
+        while ($sucursal = $registrosSucursales->fetch_assoc()) {
+            $sucursalesInventario[(int) $sucursal['idsucursal']] = $sucursal['empresa'] . ' / ' . $sucursal['nombre'];
+        }
+        $nombresSucursales = array_count_values($sucursalesInventario);
 ?>
         <div class="content-wrapper">
             <!-- Main content -->
@@ -27,23 +34,38 @@ if (!isset($_SESSION['nombre'])) {
                             </div>
                             <!-- /.box-header -->
                             <div class="box-body">
-                                <div class="panel-body table-responsive" id="listadoregistros">
-                                    <table id="tbllistado" class="table table-striped table-bordered table-condensed table-hover">
-                                        <thead>
-                                            <th class="columna-acciones">Opciones</th>
-                                            <th>Nombre</th>
-                                            <th>Categoría</th>
-                                            <th>Código</th>
-                                            <th>Stock</th>
-                                            <th>Sucursal</th>
-                                            <th>P. Compra</th>
-                                            <th>P. Venta</th>
-                                            <th class="columna-imagen">Imagen</th>
-                                            <th>Descripción</th>
-                                            <th>Estado</th>
-                                        </thead>
-                                        <tbody></tbody>
-                                    </table>
+                                <div class="panel-body" id="listadoregistros">
+                                    <div class="row">
+                                        <div class="form-group col-sm-6 col-md-5">
+                                            <label for="filtroSucursalInventario">Sucursal</label>
+                                            <select id="filtroSucursalInventario" class="form-control selectpicker" data-live-search="true" data-width="100%">
+                                                <option value="0">Todas las sucursales</option>
+                                                <?php foreach ($sucursalesInventario as $id => $nombre): ?>
+                                                    <?php $etiqueta = $nombresSucursales[$nombre] > 1 ? $nombre . ' (#' . $id . ')' : $nombre; ?>
+                                                    <option value="<?= $id ?>"><?= htmlspecialchars($etiqueta) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <p id="cargandoInventario" class="text-muted hidden" role="status">Cargando productos…</p>
+                                    <div id="contenedorTablaInventario" class="table-responsive">
+                                        <table id="tbllistado" class="table table-striped table-bordered table-condensed table-hover">
+                                            <thead>
+                                                <th class="columna-acciones">Opciones</th>
+                                                <th>Nombre</th>
+                                                <th>Categoría</th>
+                                                <th>Código</th>
+                                                <th>Stock</th>
+                                                <th>Sucursal</th>
+                                                <th>P. Compra</th>
+                                                <th>P. Venta</th>
+                                                <th class="columna-imagen">Imagen</th>
+                                                <th>Descripción</th>
+                                                <th>Estado</th>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
                                 </div>
                                 <div class="panel-body" id="formularioregistros">
                                     <form action="" name="formulario" id="formulario" method="POST" enctype="multipart/form-data">
@@ -124,11 +146,12 @@ if (!isset($_SESSION['nombre'])) {
         require 'noacceso.php';
     }
     require 'footer.php';
-    ?>
-
-    <script src="../public/js/qrcode-generator-2.0.4.js"></script>
-    <script src="scripts/producto.js"></script>
+    if ($_SESSION['almacen'] == 1) {
+?>
+        <script src="../public/js/qrcode-generator-2.0.4.js"></script>
+        <script src="scripts/producto.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/producto.js') ?>"></script>
 <?php
+    }
 }
 ob_end_flush();
 ?>

@@ -48,11 +48,13 @@ class Sucursal {
     }
 
     //listar y mostrar en select
-    public function select(){
+    public function select(bool $soloActivas = true){
         $sql = 'SELECT s.idsucursal, s.nombre, e.nombre AS empresa FROM sucursal s
-                JOIN empresa e ON e.idempresa = s.idempresa WHERE s.estado = 1 AND e.estado = 1
-                ORDER BY e.nombre, s.nombre';
-        return ejecutarConsulta($sql);
+                JOIN empresa e ON e.idempresa = s.idempresa';
+        if ($soloActivas) {
+            $sql .= ' WHERE s.estado = 1 AND e.estado = 1';
+        }
+        return ejecutarConsulta($sql . ' ORDER BY e.nombre, s.nombre, s.idsucursal');
     }
     
     //listar sucursales por empresa

@@ -92,9 +92,17 @@ switch ($_GET["op"]) {
 
     case 'listar':
         requerirPermiso('almacen');
+        try {
+            $rspta = $producto->listar($_GET['idsucursal'] ?? null);
+            if (!$rspta) {
+                throw new RuntimeException('No se pudo consultar el inventario.');
+            }
+        } catch (Throwable $error) {
+            responderErrorOperacion($error);
+            break;
+        }
         header('Content-Type: application/json; charset=UTF-8');
         header('Cache-Control: no-store');
-        $rspta = $producto->listar();
         $data = array();
 
         while ($reg = $rspta->fetch_object()) {

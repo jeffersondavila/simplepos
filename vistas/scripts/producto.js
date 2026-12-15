@@ -1,12 +1,14 @@
 var tabla;
 let solicitudInventario = null;
 let exportandoInventario = false;
+const filtroSucursalInventario = $('#filtroSucursalInventario');
 
 // Función que se ejecuta al inicio
 function init() {
     mostrarform(false);
     listar();
-    actualizarInventario();
+    filtroSucursalInventario.on('change', cargarSucursalInventario);
+    cargarSucursalInventario();
     document.addEventListener('visibilitychange', actualizarInventarioAlVolver);
     window.addEventListener('focus', actualizarInventarioAlVolver);
     window.addEventListener('pageshow', evento => {
@@ -74,24 +76,39 @@ function actualizarInventarioAlVolver() {
     }
 }
 
-function actualizarInventario() {
+function mostrarCargaSucursal(cargando) {
+    $('#cargandoInventario').toggleClass('hidden', !cargando);
+    $('#contenedorTablaInventario').toggleClass('hidden', cargando);
+}
+
+function cargarSucursalInventario() {
+    mostrarCargaSucursal(true);
+    tabla.clear().draw();
+    actualizarInventario();
+}
+
+function actualizarInventario(alCargar) {
+    const idsucursal = filtroSucursalInventario.val();
     solicitudInventario?.abort();
     const solicitud = $.ajax({
         url: '../ajax/producto.php?op=listar',
+        data: { idsucursal },
         dataType: 'json',
         cache: false,
     });
     solicitudInventario = solicitud;
 
     return solicitud.then(function (respuesta) {
-        if (solicitudInventario !== solicitud) return false;
+        if (solicitudInventario !== solicitud || filtroSucursalInventario.val() !== idsucursal) return;
         if (!Array.isArray(respuesta?.aaData)) throw new Error('El inventario no se pudo cargar.');
         tabla.clear().rows.add(respuesta.aaData).draw(false);
-        return true;
+        alCargar?.();
     }).fail(function (peticion, estado) {
-        if (estado !== 'abort') operaciones.avisarError(peticion);
+        if (solicitudInventario === solicitud && estado !== 'abort') operaciones.avisarError(peticion);
     }).always(function () {
-        if (solicitudInventario === solicitud) solicitudInventario = null;
+        if (solicitudInventario !== solicitud) return;
+        solicitudInventario = null;
+        mostrarCargaSucursal(false);
     });
 }
 
@@ -99,12 +116,16 @@ function exportarInventarioActualizado(formato) {
     return function (...argumentos) {
         if (exportandoInventario) return;
         exportandoInventario = true;
-        actualizarInventario().then(vigente => {
-            if (vigente) $.fn.dataTable.ext.buttons[formato].action.apply(this, argumentos);
+        actualizarInventario(() => {
+            $.fn.dataTable.ext.buttons[formato].action.apply(this, argumentos);
         }).always(() => {
             exportandoInventario = false;
         });
     };
+}
+
+function etiquetaSucursalInventario() {
+    return filtroSucursalInventario.find('option:selected').text().trim();
 }
 
 // Función listar
@@ -130,7 +151,7 @@ function listar() {
                     extend: 'excel',
                     action: exportarInventarioActualizado('excelHtml5'),
                     title: 'Productos del Sistema',
-                    messageTop: 'Registros de productos del Sistema',
+                    messageTop: etiquetaSucursalInventario,
                     messageBottom: () => 'Documento generado el ' + operaciones.fechaGeneracion(true),
                     exportOptions: operaciones.opcionesExportacion
                 },
@@ -170,11 +191,8 @@ function listar() {
                             }
                         });
 
-                        // Agregar titulo
-                        let tituloTexto = 'Productos registrados';
-
                         doc.content.splice(1, 0, {
-                            text: tituloTexto,
+                            text: etiquetaSucursalInventario(),
                             style: {
                                 fontSize: 11,
                                 alignment: 'center',
@@ -232,8 +250,8 @@ function listar() {
         "language": {
             "sProcessing": "Procesando...",
             "sLengthMenu": "Mostrar _MENU_ registros",
-            "sZeroRecords": "No se encontraron resultados",
-            "sEmptyTable": "Ningún dato disponible en esta tabla",
+            "sZeroRecords": "No se encontraron productos con esta búsqueda.",
+            "sEmptyTable": "No hay productos para esta selección.",
             "sInfo": "Mostrando registros del _START_ al _END_ de un total de _TOTAL_ registros",
             "sInfoEmpty": "Mostrando registros del 0 al 0 de un total de 0 registros",
             "sInfoFiltered": "(filtrado de un total de _MAX_ registros)",

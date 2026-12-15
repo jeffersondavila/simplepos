@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/auth.php';
 requerirPermiso('almacen');
+require_once __DIR__ . '/../config/operaciones.php';
 require_once __DIR__ . '/../modelos/Producto.php';
 require_once __DIR__ . '/PDF_MC_Table.php';
 
@@ -34,11 +35,20 @@ class InventarioPdf extends PDF_MC_Table
     }
 }
 
+try {
+    $registros = (new Producto())->listar($_GET['idsucursal'] ?? null);
+    if (!$registros) {
+        throw new RuntimeException('No se pudo consultar el inventario.');
+    }
+} catch (Throwable $error) {
+    responderErrorOperacion($error);
+    exit;
+}
+
 $pdf = new InventarioPdf();
 $pdf->SetTitle('Inventario de productos', true);
 $pdf->AliasNbPages();
 $pdf->AddPage();
-$registros = (new Producto())->listar();
 
 while ($reg = $registros->fetch_object()) {
     $valores = [
