@@ -34,6 +34,9 @@ class Producto
             }
             $codigo = trim($actual['codigo']) === '' ? $this->generarCodigo() : $actual['codigo'];
             if ($cambiaSucursal) {
+                if ($this->tieneMovimientosSinSucursal($idproducto)) {
+                    throw new DomainException('La ficha tiene operaciones históricas sin sucursal registrada. Conserve esta ficha en su sucursal y use un traspaso para mover existencias.');
+                }
                 $coincidencia = Inventario::productoPorCodigo($idsucursal, $codigo);
                 if ($coincidencia && (int) $coincidencia['idproducto'] !== $idproducto) {
                     throw new DomainException('El código ya existe en esta sucursal.');
@@ -67,6 +70,22 @@ class Producto
             }
             return $this->mostrar($idproducto) ?? throw new RuntimeException('No se pudo consultar la ficha guardada.');
         });
+    }
+
+    private function tieneMovimientosSinSucursal(int $idproducto): bool
+    {
+        $fila = ejecutarPreparadaFila("SELECT (
+            EXISTS(SELECT 1 FROM detallecompra d JOIN compra c USING (idcompra)
+                WHERE d.idproducto = ? AND c.idsucursal IS NULL)
+            OR EXISTS(SELECT 1 FROM detalleventa d JOIN venta v USING (idventa)
+                WHERE d.idproducto = ? AND v.idsucursal IS NULL AND v.estado = 1)
+            OR EXISTS(SELECT 1 FROM detalletraspaso d JOIN traspaso t USING (idtraspaso)
+                WHERE d.idproducto = ? AND t.idsucursal_origen IS NULL AND t.estado = 'Pendiente')
+        ) AS sin_sucursal", [$idproducto, $idproducto, $idproducto]);
+        if (!$fila) {
+            throw new RuntimeException('No se pudo consultar el historial de inventario.');
+        }
+        return (bool) $fila['sin_sucursal'];
     }
 
     private function guardarConNumeracion(callable $operacion): array

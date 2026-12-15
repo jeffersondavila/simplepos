@@ -14,8 +14,9 @@ class Compra
             }
 
             $movimientos = Inventario::cantidadesPorProducto($lineas);
+            $sucursal = Inventario::bloquearSucursalOperacion($idsucursal, array_key_first($movimientos));
             $productos = Inventario::bloquearProductos(array_keys($movimientos));
-            $sucursal = Inventario::sucursalProductos($productos, $idsucursal);
+            Inventario::validarProductosEnSucursal($productos, $sucursal);
             $precios = Inventario::preciosVigentes($productos, $lineas, 'preciocompra', $preciosEsperados);
             $total = 0;
             foreach ($lineas as $linea) {
@@ -51,14 +52,14 @@ class Compra
     private function cambiarEstado(int $idcompra, int $destino): void
     {
         ejecutarTransaccion(function () use ($idcompra, $destino) {
-            $compra = ejecutarPreparadaFila('SELECT estado FROM compra WHERE idcompra = ? FOR UPDATE', [$idcompra]);
+            $compra = ejecutarPreparadaFila('SELECT estado, idsucursal FROM compra WHERE idcompra = ? FOR UPDATE', [$idcompra]);
             if (!$compra || (int) $compra['estado'] !== 1 - $destino) {
                 throw new DomainException('La compra no existe o su estado ya cambió.');
             }
 
             $detalle = ejecutarPreparada('SELECT idproducto, cantidad FROM detallecompra WHERE idcompra = ?', [$idcompra]);
             $signo = $destino === 0 ? -1 : 1;
-            Inventario::mover(Inventario::cantidadesPorProducto($detalle->fetch_all(MYSQLI_ASSOC), $signo));
+            Inventario::moverDetalleRegistrado($detalle->fetch_all(MYSQLI_ASSOC), $compra['idsucursal'], $signo);
             guardarCambio('UPDATE compra SET estado = ? WHERE idcompra = ?', [$destino, $idcompra]);
         });
     }

@@ -55,12 +55,27 @@ final class Inventario
         return $productos;
     }
 
-    public static function sucursalProductos(array $productos, $seleccionada = null): int
+    public static function bloquearSucursalOperacion($seleccionada, int $primerProducto): int
     {
-        $primero = reset($productos);
-        $sucursal = $seleccionada === null || $seleccionada === ''
-            ? (int) $primero['idsucursal']
-            : filter_var($seleccionada, FILTER_VALIDATE_INT);
+        if ($seleccionada === null || $seleccionada === '') {
+            $producto = ejecutarPreparadaFila('SELECT idsucursal FROM producto WHERE idproducto = ?', [$primerProducto]);
+            if (!$producto) {
+                throw new DomainException('Uno de los productos ya no existe.');
+            }
+            $seleccionada = $producto['idsucursal'];
+        }
+        $sucursal = filter_var($seleccionada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($sucursal === false) {
+            throw new DomainException('Seleccione una sucursal activa de una empresa activa.');
+        }
+
+        // Las claves foráneas también bloquean la sucursal al guardar. Tómela antes que los productos.
+        self::bloquearSucursal($sucursal, true, true);
+        return $sucursal;
+    }
+
+    public static function validarProductosEnSucursal(array $productos, int $sucursal): void
+    {
         foreach ($productos as $producto) {
             if ((int) $producto['idsucursal'] !== $sucursal) {
                 throw new DomainException('Todos los productos deben pertenecer a la misma sucursal de la operación.');
@@ -69,24 +84,26 @@ final class Inventario
                 throw new DomainException('La operación contiene un producto inactivo.');
             }
         }
-        $activa = ejecutarPreparadaFila('SELECT s.idsucursal FROM sucursal s JOIN empresa e ON e.idempresa = s.idempresa
-            WHERE s.idsucursal = ? AND s.estado = 1 AND e.estado = 1', [$sucursal]);
-        if (!$activa) {
-            throw new DomainException('Seleccione una sucursal activa de una empresa activa.');
-        }
-        return $sucursal;
     }
 
-    public static function bloquearSucursales(array $ids): void
+    public static function bloquearSucursales(array $ids, bool $requerirActivas = true): void
     {
         $ids = array_unique($ids);
         sort($ids, SORT_NUMERIC);
         foreach ($ids as $id) {
-            $activa = ejecutarPreparadaFila('SELECT s.estado, e.estado AS empresa_activa
-                FROM sucursal s JOIN empresa e ON e.idempresa = s.idempresa WHERE s.idsucursal = ? FOR UPDATE', [$id]);
-            if (!$activa || !(int) $activa['estado'] || !(int) $activa['empresa_activa']) {
-                throw new DomainException('Seleccione una sucursal activa de una empresa activa.');
-            }
+            self::bloquearSucursal($id, $requerirActivas);
+        }
+    }
+
+    private static function bloquearSucursal(int $id, bool $requerirActiva, bool $compartido = false): void
+    {
+        $bloqueo = $compartido ? 'LOCK IN SHARE MODE' : 'FOR UPDATE';
+        $sucursal = ejecutarPreparadaFila('SELECT s.estado, e.estado AS empresa_activa
+            FROM sucursal s JOIN empresa e ON e.idempresa = s.idempresa WHERE s.idsucursal = ? ' . $bloqueo, [$id]);
+        if (!$sucursal || ($requerirActiva && (!(int) $sucursal['estado'] || !(int) $sucursal['empresa_activa']))) {
+            throw new DomainException($requerirActiva
+                ? 'Seleccione una sucursal activa de una empresa activa.'
+                : 'La sucursal de la operación ya no existe.');
         }
     }
 
@@ -138,6 +155,63 @@ final class Inventario
         foreach (self::saldos($productos, $movimientos) as $id => $saldo) {
             guardarCambio('UPDATE producto SET stock = ? WHERE idproducto = ?', [$saldo, $id]);
         }
+    }
+
+    public static function moverDetalleRegistrado(array $lineas, ?int $sucursal, int $signo): void
+    {
+        if (!$lineas) {
+            throw new DomainException('La operación no tiene renglones de inventario.');
+        }
+        foreach ($lineas as $linea) {
+            if ((int) $linea['cantidad'] <= 0) {
+                throw new DomainException('La operación contiene cantidades históricas inválidas.');
+            }
+        }
+
+        $movimientos = self::cantidadesPorProducto($lineas, $signo);
+        if ($sucursal === null) {
+            self::mover($movimientos);
+            return;
+        }
+
+        self::bloquearSucursales([$sucursal], false);
+        $productos = self::bloquearProductos(array_keys($movimientos));
+        $movimientosEnSucursal = [];
+        foreach ($movimientos as $id => $unidades) {
+            $producto = $productos[$id];
+            $idEnSucursal = (int) $producto['idsucursal'] === $sucursal
+                ? $id
+                : self::identificarFichaEnSucursal($producto, $sucursal, $unidades);
+            $movimientosEnSucursal[$idEnSucursal] = ($movimientosEnSucursal[$idEnSucursal] ?? 0) + $unidades;
+        }
+        self::mover($movimientosEnSucursal);
+    }
+
+    private static function identificarFichaEnSucursal(array $producto, int $sucursal, int $unidades): int
+    {
+        $codigo = $producto['codigo'];
+        if (trim($codigo) === '') {
+            throw new DomainException('El artículo necesita un código para identificarlo en la sucursal de la operación.');
+        }
+
+        $ficha = self::productoPorCodigo($sucursal, $codigo);
+        if ($ficha) {
+            return (int) $ficha['idproducto'];
+        }
+        if ($unidades < 0) {
+            throw new DomainException('El artículo ' . $codigo . ' no tiene existencias en la sucursal de la operación.');
+        }
+        return self::crearFichaEnSucursal($producto, $sucursal);
+    }
+
+    public static function crearFichaEnSucursal(array $producto, int $sucursal): int
+    {
+        return insertarYObtenerId(
+            'INSERT INTO producto (idcategoria, idsucursal, codigo, nombre, stock, descripcion, imagen, preciocompra, precioventa, estado)
+             VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)',
+            [$producto['idcategoria'], $sucursal, $producto['codigo'], $producto['nombre'], $producto['descripcion'],
+                $producto['imagen'], $producto['preciocompra'], $producto['precioventa'], $producto['estado']]
+        );
     }
 
     public static function productoPorCodigo(int $sucursal, string $codigo): ?array

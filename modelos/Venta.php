@@ -24,8 +24,9 @@ class Venta
             }
 
             $movimientos = Inventario::cantidadesPorProducto($lineas, -1);
+            $sucursal = Inventario::bloquearSucursalOperacion($idsucursal, array_key_first($movimientos));
             $productos = Inventario::bloquearProductos(array_keys($movimientos));
-            $sucursal = Inventario::sucursalProductos($productos, $idsucursal);
+            Inventario::validarProductosEnSucursal($productos, $sucursal);
             $precios = Inventario::preciosVigentes($productos, $lineas, 'precioventa', $preciosEsperados);
             $bruto = 0;
             $descuentos = 0;
@@ -139,13 +140,13 @@ class Venta
     public function anular(int $idventa): void
     {
         ejecutarTransaccion(function () use ($idventa) {
-            $venta = ejecutarPreparadaFila('SELECT estado FROM venta WHERE idventa = ? FOR UPDATE', [$idventa]);
+            $venta = ejecutarPreparadaFila('SELECT estado, idsucursal FROM venta WHERE idventa = ? FOR UPDATE', [$idventa]);
             if (!$venta || (int) $venta['estado'] !== 1) {
                 throw new DomainException('La venta no existe o ya fue anulada.');
             }
 
             $detalle = ejecutarPreparada('SELECT idproducto, cantidad FROM detalleventa WHERE idventa = ?', [$idventa]);
-            Inventario::mover(Inventario::cantidadesPorProducto($detalle->fetch_all(MYSQLI_ASSOC)));
+            Inventario::moverDetalleRegistrado($detalle->fetch_all(MYSQLI_ASSOC), $venta['idsucursal'], 1);
             guardarCambio("UPDATE pagos_venta SET estado = 'ANULADO' WHERE idventa = ?", [$idventa]);
             guardarCambio('UPDATE venta SET estado = 0 WHERE idventa = ?', [$idventa]);
         });

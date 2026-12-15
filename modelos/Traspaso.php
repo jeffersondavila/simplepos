@@ -17,7 +17,7 @@ class Traspaso
             Inventario::bloquearSucursales([$origen, $destino]);
             $salidas = Inventario::cantidadesPorProducto($lineas, -1);
             $productos = Inventario::bloquearProductos(array_keys($salidas));
-            Inventario::sucursalProductos($productos, $origen);
+            Inventario::validarProductosEnSucursal($productos, $origen);
             Inventario::saldos($productos, $salidas);
 
             $idtraspaso = insertarYObtenerId(
@@ -58,7 +58,7 @@ class Traspaso
 
             $movimientos = Inventario::cantidadesPorProducto($detalle, -1);
             $productos = Inventario::bloquearProductos(array_keys($movimientos));
-            Inventario::sucursalProductos($productos, $origen);
+            Inventario::validarProductosEnSucursal($productos, $origen);
             Inventario::saldos($productos, $movimientos);
 
             $idsDestino = [];
@@ -74,7 +74,7 @@ class Traspaso
 
                 $idDestino = $fichaDestino
                     ? (int) $fichaDestino['idproducto']
-                    : $this->crearProductoDestino($producto, $destino);
+                    : Inventario::crearFichaEnSucursal($producto, $destino);
                 $idsDestino[$id] = $idDestino;
                 $movimientos[$idDestino] = ($movimientos[$idDestino] ?? 0) - $movimientos[$id];
             }
@@ -94,16 +94,6 @@ class Traspaso
         if (!$origen || !$destino || $origen < 1 || $destino < 1 || $origen === $destino) {
             throw new DomainException('Seleccione dos sucursales distintas para el origen y el destino.');
         }
-    }
-
-    private function crearProductoDestino(array $origen, int $destino): int
-    {
-        return insertarYObtenerId(
-            'INSERT INTO producto (idcategoria, idsucursal, codigo, nombre, stock, descripcion, imagen, preciocompra, precioventa, estado)
-             VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, 1)',
-            [$origen['idcategoria'], $destino, $origen['codigo'], $origen['nombre'], $origen['descripcion'],
-                $origen['imagen'], $origen['preciocompra'], $origen['precioventa']]
-        );
     }
 
     private function bloquearPendiente(int $idtraspaso): array
