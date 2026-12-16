@@ -83,7 +83,7 @@ function cancelarform() {
 
 function actualizarInventarioAlVolver() {
     if (document.visibilityState === 'visible' && $('#listadoregistros').is(':visible') &&
-        !solicitudInventario && !exportandoInventario) {
+        !exportandoInventario) {
         actualizarInventario();
     }
 }
@@ -101,7 +101,7 @@ function cargarSucursalInventario() {
 
 function actualizarInventario(alCargar) {
     const idsucursal = filtroSucursalInventario.val();
-    solicitudInventario?.abort();
+    const anterior = solicitudInventario;
     const solicitud = $.ajax({
         url: '../ajax/producto.php?op=listar',
         data: { idsucursal },
@@ -109,6 +109,7 @@ function actualizarInventario(alCargar) {
         cache: false,
     });
     solicitudInventario = solicitud;
+    anterior?.abort();
 
     return solicitud.then(function (respuesta) {
         if (solicitudInventario !== solicitud || filtroSucursalInventario.val() !== idsucursal) return;

@@ -9,7 +9,7 @@ class InventarioPdf extends PDF_MC_Table
 {
     public function Header()
     {
-        $columnas = ['Producto' => 36, 'Categoría' => 21, 'Código' => 23, 'Sucursal' => 43, 'Stock' => 20,
+        $columnas = ['Producto' => 33, 'Categoría' => 21, 'Código' => 23, 'Sucursal' => 39, 'Stock (unidades)' => 27,
             'Precio compra' => 24, 'Precio venta' => 23];
 
         $this->SetFont('Arial', 'B', 12);

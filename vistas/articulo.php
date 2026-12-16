@@ -55,7 +55,7 @@ if (!isset($_SESSION['nombre'])) {
                                                 <th>Nombre</th>
                                                 <th>Categoría</th>
                                                 <th>Código</th>
-                                                <th>Stock</th>
+                                                <th>Stock (unidades)</th>
                                                 <th>Sucursal</th>
                                                 <th>P. Compra</th>
                                                 <th>P. Venta</th>
