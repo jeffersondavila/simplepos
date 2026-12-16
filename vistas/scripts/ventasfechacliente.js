@@ -3,6 +3,7 @@ var tabla;
 // Función que se ejecuta al inicio
 function init() {
     operaciones.observarExportacionConsulta('idcliente');
+    reportesOperacion.activarDetalle('venta');
     listar();
     // Cargamos los clientes en el select
     $.post("../ajax/venta.php?op=selectCliente", { incluirInactivos: 1 }, function (r) {
@@ -34,112 +35,9 @@ function listar() {
         "responsive": true,
         "autoWidth": false,
         dom: 'Bfrtip',
-        buttons: [{
-            extend: 'collection',
-            text: 'Reportes',
-            enabled: false,
-            orientation: 'landscape',
-            buttons: [
-                {
-                    text: 'Copiar',
-                    extend: 'copy',
-                    exportOptions: operaciones.opcionesExportacion
-                },
-                {
-                    text: 'Excel',
-                    extend: 'excel',
-                    title: 'Ventas por Cliente',
-                    messageTop: 'Registros de ventas por cliente',
-                    messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
-                    exportOptions: operaciones.opcionesExportacion
-                },
-                {
-                    text: 'CSV',
-                    extend: 'csv',
-                    exportOptions: operaciones.opcionesExportacion
-                },
-                {
-                    extend: 'pdf',
-                    text: 'PDF',
-                    title: 'Ventas por Cliente',
-                    filename: 'ventas_cliente_' + operaciones.fechaArchivo(),
-                    pageSize: 'LETTER',
-                    exportOptions: operaciones.opcionesExportacion,
-                    customize: function (doc) {
-                        // Estilo básico
-                        doc.defaultStyle.fontSize = 10;
-                        doc.styles.tableHeader.fontSize = 11;
-                        doc.styles.tableHeader.fillColor = '#4b545c';
-                        doc.styles.tableHeader.color = '#ffffff';
-
-                        // Hacer que la tabla ocupe todo el ancho disponible
-                        doc.content[doc.content.length - 1].table.widths = Array(doc.content[doc.content.length - 1].table.body[0].length + 1).join('*').split('');
-
-                        // Agregar título con fecha
-                        doc.content.splice(0, 1, {
-                            text: 'VENTAS POR CLIENTE',
-                            style: {
-                                fontSize: 16,
-                                alignment: 'center',
-                                bold: true,
-                                margin: [0, 10, 0, 10]
-                            }
-                        });
-
-                        // Agregar titulo
-                        let tituloTexto = 'Ventas registradas';
-
-                        doc.content.splice(1, 0, {
-                            text: tituloTexto,
-                            style: {
-                                fontSize: 11,
-                                alignment: 'center',
-                                italic: true,
-                                margin: [0, 0, 0, 10]
-                            }
-                        });
-
-                        // Agregar fecha de generación
-                        doc.content.splice(2, 0, {
-                            text: 'Generado el: ' + operaciones.fechaGeneracion(true),
-                            style: {
-                                fontSize: 9,
-                                alignment: 'right',
-                                margin: [0, 0, 0, 10]
-                            }
-                        });
-
-                        // Pie de página
-                        doc.footer = function (currentPage, pageCount) {
-                            return {
-                                columns: [{
-                                    text: 'Sistema de ventas',
-                                    alignment: 'left',
-                                    fontSize: 8
-                                },
-                                {
-                                    text: 'Página ' + currentPage + ' de ' + pageCount,
-                                    alignment: 'center',
-                                    fontSize: 8
-                                },
-                                {
-                                    text: 'Confidencial',
-                                    alignment: 'right',
-                                    fontSize: 8
-                                }
-                                ],
-                                margin: [40, 0]
-                            };
-                        };
-                    }
-                },
-            ]
-        },
-        {
-            extend: 'colvis',
-            text: 'Visualización de columnas'
-        }
-        ],
+        buttons: reportesOperacion.botones('venta', 'Ventas por Cliente', 'ventas_cliente', 'idcliente'),
+        columns: [0, 1, 2, 3, 4, 5, 6, 7, 9].map(data => ({data})),
+        columnDefs: [{targets: 'columna-acciones', orderable: false, searchable: false}],
         "ajax": {
             url: '../ajax/consultas.php?op=ventasfechacliente',
             data: function (filtros) {

@@ -58,6 +58,7 @@ if (!isset($_SESSION['nombre'])) {
                                             <th>Método de Pago</th>
                                             <th class="columna-acciones">Opciones</th>
                                             <th>Sucursal</th>
+                                            <th class="columna-documento">No.</th>
                                         </thead>
                                         <tbody>
                                         </tbody>
@@ -70,6 +71,7 @@ if (!isset($_SESSION['nombre'])) {
                                             <th>Método de Pago</th>
                                             <th class="columna-acciones">Opciones</th>
                                             <th>Sucursal</th>
+                                            <th>No.</th>
                                         </tfoot>
                                     </table>
                                 </div>
@@ -89,7 +91,8 @@ if (!isset($_SESSION['nombre'])) {
 
     require 'footer.php';
     ?>
-    <script src="scripts/ventasfechacliente.js"></script>
+    <script src="scripts/reportes_operacion.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/reportes_operacion.js') ?>"></script>
+    <script src="scripts/ventasfechacliente.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/ventasfechacliente.js') ?>"></script>
 <?php
 }
 

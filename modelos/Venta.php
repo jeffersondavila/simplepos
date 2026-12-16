@@ -2,6 +2,7 @@
 require_once __DIR__ . '/Inventario.php';
 require_once __DIR__ . '/../config/Importe.php';
 require_once __DIR__ . '/../config/metodos_pago.php';
+require_once __DIR__ . '/../config/detalle_reporte.php';
 
 class Venta
 {
@@ -208,16 +209,22 @@ class Venta
         );
     }
 
-    public function listarDetalle(int $idventa)
+    private function consultaDetalle(): string
     {
-        return ejecutarPreparada(
-            'SELECT d.idventa, d.idproducto, p.nombre, p.codigo, d.cantidad, d.presentacion, d.equivalencia, d.precioventa, d.descuento,
+        return 'SELECT d.idventa, d.idproducto, p.nombre, p.codigo, d.cantidad, d.presentacion, d.equivalencia, d.precioventa, d.descuento,
                 (d.cantidad * d.precioventa) AS importe_bruto,
                 (d.cantidad * d.precioventa - d.descuento) AS subtotal
-             FROM detalleventa d JOIN producto p ON p.idproducto = d.idproducto
-             WHERE d.idventa = ? ORDER BY d.iddetalleventa',
-            [$idventa]
-        );
+             FROM detalleventa d JOIN producto p ON p.idproducto = d.idproducto';
+    }
+
+    public function listarDetalle(int $idventa)
+    {
+        return ejecutarPreparada($this->consultaDetalle() . ' WHERE d.idventa = ? ORDER BY d.iddetalleventa', [$idventa]);
+    }
+
+    public function detallesParaReporte(array $ids): array
+    {
+        return detallesHistoricosParaReporte($this->consultaDetalle(), 'idventa', 'iddetalleventa', $ids, 'precioventa');
     }
 
     public function listar()

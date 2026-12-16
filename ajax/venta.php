@@ -57,25 +57,27 @@ try {
             $detalle = $venta->listarDetalle($id);
 
             echo '<thead style="background-color:#A9D0F5"><tr>
-                    <th>Opciones</th><th>Producto</th><th>Presentación</th><th>Cantidad</th>
+                    <th>Opciones</th><th>Producto</th><th>Presentación</th><th>Cantidad</th><th>Unidades por presentación</th>
                     <th>Precio por presentación</th><th>Descuento total</th><th>Subtotal</th>
                   </tr></thead><tbody>';
             while ($fila = $detalle->fetch_object()) {
                 echo '<tr><td></td><td>' . htmlspecialchars($fila->nombre) . '</td><td>' .
                     htmlspecialchars(Presentacion::etiqueta($fila->presentacion, (int) $fila->equivalencia)) . '</td><td>' .
-                    htmlspecialchars($fila->cantidad) . '</td><td>' . htmlspecialchars($fila->precioventa) .
+                    htmlspecialchars($fila->cantidad) . '</td><td>' . (int) $fila->equivalencia . '</td><td>' . htmlspecialchars($fila->precioventa) .
                     '</td><td>' . htmlspecialchars($fila->descuento) . '</td><td>' .
                     htmlspecialchars($fila->subtotal) . '</td></tr>';
             }
-            echo '</tbody><tfoot><tr><th colspan="6">TOTAL REGISTRADO</th><th>' .
+            echo '</tbody><tfoot><tr><th colspan="7">TOTAL REGISTRADO</th><th>' .
                 htmlspecialchars(PRO_MONEDA . ' ' . $registro['totalventa']) . '</th></tr></tfoot>';
             break;
 
         case 'listar':
             requerirPermiso('ventas');
             $data = [];
-            $registros = $venta->listar();
-            while ($fila = $registros->fetch_object()) {
+            $registros = $venta->listar()->fetch_all(MYSQLI_ASSOC);
+            $detalles = $venta->detallesParaReporte(array_column($registros, 'idventa'));
+            foreach ($registros as $registro) {
+                $fila = (object) $registro;
                 $id = (int) $fila->idventa;
                 $activa = (int) $fila->estado === 1;
                 $acciones = '<button class="btn btn-warning btn-xs" onclick="mostrar(' . $id . ')"><i class="fa fa-eye"></i></button> ';
@@ -89,6 +91,8 @@ try {
                     htmlspecialchars($fila->metodopago ?? ''), $fila->totalventa,
                     $activa ? '<span class="label bg-green">Aceptado</span>' : '<span class="label bg-red">Anulado</span>',
                     htmlspecialchars($fila->sucursal ?? 'Sin registrar'),
+                    $id,
+                    ['documento' => $id, 'renglones' => $detalles[$id] ?? []],
                 ];
             }
             echo json_encode(['sEcho' => 1, 'iTotalRecords' => count($data), 'iTotalDisplayRecords' => count($data), 'aaData' => $data]);

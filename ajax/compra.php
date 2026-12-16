@@ -51,21 +51,25 @@ try {
             }
             $detalle = $compra->listarDetalle($id);
             echo '<thead style="background-color:#A9D0F5"><tr><th>Opciones</th><th>Producto</th>
-                    <th>Presentación</th><th>Cantidad</th><th>Costo por presentación</th><th>Subtotal</th></tr></thead><tbody>';
+                    <th>Presentación</th><th>Cantidad</th><th>Unidades por presentación</th>
+                    <th>Costo por presentación</th><th>Subtotal</th></tr></thead><tbody>';
             while ($fila = $detalle->fetch_object()) {
                 echo '<tr><td></td><td>' . htmlspecialchars($fila->nombre) . '</td><td>' .
                     htmlspecialchars(Presentacion::etiqueta($fila->presentacion, (int) $fila->equivalencia)) . '</td><td>' . htmlspecialchars($fila->cantidad) .
-                    '</td><td>' . htmlspecialchars($fila->preciocompra) . '</td><td>' . htmlspecialchars($fila->subtotal) . '</td></tr>';
+                    '</td><td>' . (int) $fila->equivalencia . '</td><td>' . htmlspecialchars($fila->preciocompra) .
+                    '</td><td>' . htmlspecialchars($fila->subtotal) . '</td></tr>';
             }
-            echo '</tbody><tfoot><tr><th colspan="5">TOTAL REGISTRADO</th><th>' .
+            echo '</tbody><tfoot><tr><th colspan="6">TOTAL REGISTRADO</th><th>' .
                 htmlspecialchars(PRO_MONEDA . ' ' . $registro['total']) . '</th></tr></tfoot>';
             break;
 
         case 'listar':
             $data = [];
-            $registros = $compra->listar();
+            $registros = $compra->listar()->fetch_all(MYSQLI_ASSOC);
+            $detalles = $compra->detallesParaReporte(array_column($registros, 'idcompra'));
 
-            while ($fila = $registros->fetch_object()) {
+            foreach ($registros as $registro) {
+                $fila = (object) $registro;
                 $id = (int) $fila->idcompra;
                 $activa = $fila->estado === 'Aceptado';
                 $data[] = [
@@ -76,6 +80,8 @@ try {
                     $fila->fecha, htmlspecialchars($fila->proveedor), htmlspecialchars($fila->usuario), $fila->total,
                     $activa ? '<span class="label bg-green">Aceptado</span>' : '<span class="label bg-red">Anulado</span>',
                     htmlspecialchars($fila->sucursal ?? 'Sin registrar'),
+                    $id,
+                    ['documento' => $id, 'renglones' => $detalles[$id] ?? []],
                 ];
             }
             echo json_encode(['sEcho' => 1, 'iTotalRecords' => count($data), 'iTotalDisplayRecords' => count($data), 'aaData' => $data]);

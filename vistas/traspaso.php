@@ -34,13 +34,14 @@ if (!isset($_SESSION["nombre"])) {
                             <div class="panel-body table-responsive" id="listadoregistros">
                                 <table id="tbllistado" class="table table-striped table-bordered table-condensed table-hover">
                                     <thead>
-                                        <th>Opciones</th>
+                                        <th class="columna-acciones">Opciones</th>
                                         <th>Fecha</th>
                                         <th>Motivo</th>
                                         <th>Usuario</th>
                                         <th>Origen</th>
                                         <th>Destino</th>
                                         <th>Estado</th>
+                                        <th class="columna-documento">No.</th>
                                     </thead>
                                     <tbody>
                                     </tbody>
@@ -150,6 +151,7 @@ if (!isset($_SESSION["nombre"])) {
                                                     <th>Código</th>
                                                     <th>Presentación</th>
                                                     <th>Cantidad</th>
+                                                    <th>Unidades por presentación</th>
                                                     <th>Stock actual (unidades)</th>
                                                     <th>Estado</th>
                                                 </thead>
@@ -180,6 +182,7 @@ if (!isset($_SESSION["nombre"])) {
     ?>
         <script src="../public/js/jsQR-1.4.0.js"></script>
         <script src="scripts/lector_qr.js"></script>
+        <script src="scripts/reportes_operacion.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/reportes_operacion.js') ?>"></script>
         <script src="scripts/traspaso.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/traspaso.js') ?>"></script>
 <?php
     }

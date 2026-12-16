@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/Inventario.php';
+require_once __DIR__ . '/../config/detalle_reporte.php';
 
 class Traspaso
 {
@@ -153,16 +154,22 @@ class Traspaso
         return ejecutarPreparadaFila($this->consultaCabecera() . ' WHERE t.idtraspaso = ?', [$idtraspaso]);
     }
 
-    public function listarDetalle(int $idtraspaso)
+    private function consultaDetalle(): string
     {
-        return ejecutarPreparada(
-            'SELECT d.iddetalletraspaso, d.idtraspaso, d.idproducto, d.idproducto_destino,
+        return 'SELECT d.iddetalletraspaso, d.idtraspaso, d.idproducto, d.idproducto_destino,
                 p.nombre AS producto, p.codigo, p.stock, p.imagen, p.idsucursal,
                 d.cantidad, d.presentacion, d.equivalencia, d.estado
-             FROM detalletraspaso d JOIN producto p ON p.idproducto = d.idproducto
-             WHERE d.idtraspaso = ? ORDER BY d.iddetalletraspaso',
-            [$idtraspaso]
-        );
+             FROM detalletraspaso d JOIN producto p ON p.idproducto = d.idproducto';
+    }
+
+    public function listarDetalle(int $idtraspaso)
+    {
+        return ejecutarPreparada($this->consultaDetalle() . ' WHERE d.idtraspaso = ? ORDER BY d.iddetalletraspaso', [$idtraspaso]);
+    }
+
+    public function detallesParaReporte(array $ids): array
+    {
+        return detallesHistoricosParaReporte($this->consultaDetalle(), 'idtraspaso', 'iddetalletraspaso', $ids);
     }
 
     public function contarTraspasosPorEstado()

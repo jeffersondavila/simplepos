@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/Inventario.php';
 require_once __DIR__ . '/../config/Importe.php';
+require_once __DIR__ . '/../config/detalle_reporte.php';
 
 class Compra
 {
@@ -86,15 +87,21 @@ class Compra
         return ejecutarPreparadaFila($this->consultaCabecera() . ' WHERE c.idcompra = ?', [$idcompra]);
     }
 
+    private function consultaDetalle(): string
+    {
+        return 'SELECT d.idcompra, d.idproducto, p.nombre, p.codigo, d.cantidad, d.presentacion, d.equivalencia, d.preciocompra,
+                d.cantidad * d.preciocompra AS subtotal
+             FROM detallecompra d JOIN producto p ON p.idproducto = d.idproducto';
+    }
+
     public function listarDetalle(int $idcompra)
     {
-        return ejecutarPreparada(
-            'SELECT d.idcompra, d.idproducto, p.nombre, d.cantidad, d.presentacion, d.equivalencia, d.preciocompra,
-                d.cantidad * d.preciocompra AS subtotal
-             FROM detallecompra d JOIN producto p ON p.idproducto = d.idproducto
-             WHERE d.idcompra = ? ORDER BY d.iddetallecompra',
-            [$idcompra]
-        );
+        return ejecutarPreparada($this->consultaDetalle() . ' WHERE d.idcompra = ? ORDER BY d.iddetallecompra', [$idcompra]);
+    }
+
+    public function detallesParaReporte(array $ids): array
+    {
+        return detallesHistoricosParaReporte($this->consultaDetalle(), 'idcompra', 'iddetallecompra', $ids, 'preciocompra');
     }
 
     public function listar()

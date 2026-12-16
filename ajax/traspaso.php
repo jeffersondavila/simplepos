@@ -66,9 +66,11 @@ try {
             break;
 
         case 'listar':
-            $registros = $traspaso->listar();
+            $registros = $traspaso->listar()->fetch_all(MYSQLI_ASSOC);
+            $detalles = $traspaso->detallesParaReporte(array_column($registros, 'idtraspaso'));
             $data = [];
-            while ($fila = $registros->fetch_object()) {
+            foreach ($registros as $registro) {
+                $fila = (object) $registro;
                 $id = (int) $fila->idtraspaso;
                 $clase = ['Pendiente' => 'warning', 'Completado' => 'success', 'Cancelado' => 'danger'][$fila->estado] ?? 'default';
                 $acciones = '<div class="btn-group"><button class="btn btn-info btn-sm" onclick="mostrar(' .
@@ -88,6 +90,7 @@ try {
                     'destino' => htmlspecialchars($fila->destino ?? 'Sin registrar'),
                     'estado' => '<span class="label label-' . $clase . '">' . htmlspecialchars($fila->estado) . '</span>',
                     'opciones' => $acciones . '</div>',
+                    'detalle_reporte' => ['documento' => $id, 'renglones' => $detalles[$id] ?? []],
                 ];
             }
             echo json_encode(['sEcho' => 1, 'iTotalRecords' => count($data), 'iTotalDisplayRecords' => count($data), 'aaData' => $data]);

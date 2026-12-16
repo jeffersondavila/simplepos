@@ -36,14 +36,15 @@ const operaciones = {
     },
 
     habilitarExportacionConsulta(tabla, habilitar) {
-        tabla.buttons('.buttons-collection, .buttons-copy, .buttons-csv, .buttons-excel, .buttons-pdf').enable(habilitar);
+        tabla.buttons('.buttons-collection:not(.buttons-colvis), .buttons-copy, .buttons-csv, .buttons-excel, .buttons-pdf').enable(habilitar);
     },
 
     observarExportacionConsulta(campoEntidad) {
         const campos = ['fecha_inicio', 'fecha_fin', campoEntidad];
-        $('#tbllistado').on('xhr.dt', (_evento, configuracion, respuesta) => {
+        $('#tbllistado').on('draw.dt', (_evento, configuracion) => {
             const tabla = new $.fn.dataTable.Api(configuracion);
-            const filtros = tabla.ajax.params();
+            const respuesta = tabla.ajax.json();
+            const filtros = respuesta?.filtros;
             const vigente = campos.every(campo => filtros?.[campo] === $('#' + campo).val());
             this.habilitarExportacionConsulta(tabla, vigente && Array.isArray(respuesta?.aaData));
         });

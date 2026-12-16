@@ -39,6 +39,7 @@ if (!isset($_SESSION['nombre'])) {
                       <th>Total de venta (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                       <th>Estado</th>
                       <th>Sucursal</th>
+                      <th class="columna-documento">No.</th>
                     </thead>
                     <tbody></tbody>
                   </table>
@@ -178,6 +179,7 @@ if (!isset($_SESSION['nombre'])) {
   ?>
     <script src="../public/js/jsQR-1.4.0.js"></script>
     <script src="scripts/lector_qr.js"></script>
+    <script src="scripts/reportes_operacion.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/reportes_operacion.js') ?>"></script>
     <script src="scripts/venta.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/venta.js') ?>"></script>
 <?php
   }

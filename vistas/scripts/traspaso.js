@@ -57,119 +57,7 @@ function listar() {
         "aProcessing": true,
         "aServerSide": false,
         dom: 'Bfrtip',
-        buttons: [{
-            extend: 'collection',
-            text: 'Reportes',
-            orientation: 'landscape',
-            buttons: [
-                {
-                    text: 'Copiar',
-                    extend: 'copy',
-                    exportOptions: {
-                        columns: [1, 2, 3, 4]
-                    }
-                },
-                {
-                    text: 'Excel',
-                    extend: 'excel',
-                    title: 'Traspasos de Stock',
-                    messageTop: 'Registros de traspasos de stock del Sistema',
-                    messageBottom: 'Documento generado el ' + operaciones.fechaGeneracion(),
-                    exportOptions: {
-                        columns: [1, 2, 3, 4]
-                    }
-                },
-                {
-                    text: 'CSV',
-                    extend: 'csv',
-                    exportOptions: {
-                        columns: [1, 2, 3, 4]
-                    }
-                },
-                {
-                    extend: 'pdf',
-                    text: 'PDF',
-                    title: 'Traspasos de Stock',
-                    filename: 'traspasos_stock_' + operaciones.fechaArchivo(),
-                    pageSize: 'LETTER',
-                    exportOptions: {
-                        columns: [1, 2, 3, 4]
-                    },
-                    customize: function (doc) {
-                        // Estilo básico
-                        doc.defaultStyle.fontSize = 10;
-                        doc.styles.tableHeader.fontSize = 11;
-                        doc.styles.tableHeader.fillColor = '#4b545c';
-                        doc.styles.tableHeader.color = '#ffffff';
-
-                        // Hacer que la tabla ocupe todo el ancho disponible
-                        doc.content[doc.content.length - 1].table.widths = ['25%', '25%', '25%', '25%'];
-
-                        // Agregar título con fecha
-                        doc.content.splice(0, 1, {
-                            text: 'TRASPASOS DE STOCK',
-                            style: {
-                                fontSize: 16,
-                                alignment: 'center',
-                                bold: true,
-                                margin: [0, 10, 0, 10]
-                            }
-                        });
-
-                        // Agregar titulo
-                        let tituloTexto = 'Traspasos registrados';
-
-                        doc.content.splice(1, 0, {
-                            text: tituloTexto,
-                            style: {
-                                fontSize: 11,
-                                alignment: 'center',
-                                italic: true,
-                                margin: [0, 0, 0, 10]
-                            }
-                        });
-
-                        // Agregar fecha de generación
-                        doc.content.splice(2, 0, {
-                            text: 'Generado el: ' + operaciones.fechaGeneracion(true),
-                            style: {
-                                fontSize: 9,
-                                alignment: 'right',
-                                margin: [0, 0, 0, 10]
-                            }
-                        });
-
-                        // Pie de página
-                        doc.footer = function (currentPage, pageCount) {
-                            return {
-                                columns: [{
-                                    text: 'Sistema de ventas',
-                                    alignment: 'left',
-                                    fontSize: 8
-                                },
-                                {
-                                    text: 'Página ' + currentPage + ' de ' + pageCount,
-                                    alignment: 'center',
-                                    fontSize: 8
-                                },
-                                {
-                                    text: 'Confidencial',
-                                    alignment: 'right',
-                                    fontSize: 8
-                                }
-                                ],
-                                margin: [40, 0]
-                            };
-                        };
-                    }
-                },
-            ]
-        },
-        {
-            extend: 'colvis',
-            text: 'Visualización de columnas'
-        }
-        ],
+        buttons: reportesOperacion.botones('traspaso', 'Traspasos de Stock', 'traspasos_stock'),
         "ajax": {
             url: '../ajax/traspaso.php?op=listar',
             type: "get",
@@ -188,7 +76,8 @@ function listar() {
             { "data": "usuario" },
             { "data": "origen" },
             { "data": "destino" },
-            { "data": "estado" }
+            { "data": "estado" },
+            { "data": "idtraspaso" }
         ]
     }).DataTable();
 }
@@ -240,7 +129,7 @@ function mostrar(idtraspaso) {
         detalleRespuesta[0].aaData.forEach(function (renglon) {
             const fila = $('<tr>');
             const presentacion = operaciones.etiquetaPresentacion(renglon.presentacion, renglon.equivalencia);
-            [renglon.producto, renglon.codigo, presentacion, renglon.cantidad, renglon.stock_actual, renglon.estado]
+            [renglon.producto, renglon.codigo, presentacion, renglon.cantidad, renglon.equivalencia, renglon.stock_actual, renglon.estado]
                 .forEach(valor => $('<td>').text(valor).appendTo(fila));
             fila.appendTo(filas);
         });

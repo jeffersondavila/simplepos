@@ -59,6 +59,8 @@ if ($_SESSION['consultac'] == 1) {
                         <th>Total (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                         <th>Estado</th>
                         <th>Sucursal</th>
+                        <th class="columna-documento">No.</th>
+                        <th class="columna-acciones">Opciones</th>
                       </thead>
                       <tbody></tbody>
                     </table>
@@ -80,4 +82,5 @@ if ($_SESSION['consultac'] == 1) {
 }
 require 'footer.php';
 ?>
-<script src="scripts/comprasfecha.js"></script>
+<script src="scripts/reportes_operacion.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/reportes_operacion.js') ?>"></script>
+<script src="scripts/comprasfecha.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/comprasfecha.js') ?>"></script>

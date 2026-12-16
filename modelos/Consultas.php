@@ -10,7 +10,7 @@ class Consultas
     //listar compras por fecha
     public function comprasfecha($fecha_inicio, $fecha_fin, int $idproveedor = 0)
     {
-        $sql = "SELECT DATE(c.fechacreacion) AS fecha, u.nombre AS usuario,
+        $sql = "SELECT c.idcompra, DATE(c.fechacreacion) AS fecha, u.nombre AS usuario,
                 CONCAT_WS(' ', p.nombre, p.apellidopaterno, p.apellidomaterno) AS proveedor,
                 c.total AS total_compra, c.estado, s.nombre AS sucursal
                 FROM compra c 
