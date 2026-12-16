@@ -18,6 +18,7 @@ function init() {
     $("#formulario").on("submit", function (e) {
         guardaryeditar(e);
     });
+    $('#cajahabilitada').on('change', mostrarCamposCaja);
 
     // Cargamos los items a los selects
     $.post("../ajax/producto.php?op=selectCategoria", function (r) {
@@ -40,12 +41,23 @@ function limpiar() {
     $("#stock_actual").val("");
     $("#preciocompra, #preciocompra_actual").val("");
     $("#precioventa, #precioventa_actual").val("");
+    $('#cajahabilitada').val('0');
+    $('#versioncaja, #camposCaja input').val('');
+    mostrarCamposCaja();
     $('#imagen').val('');
     $('#imagenmuestra').addClass('hidden').removeAttr('src');
     $("#imagenactual").val("");
     mostrarQrArticulo('');
     $("#idproducto").val("");
     $('#estadoGuardadoArticulo').empty();
+}
+
+function mostrarCamposCaja() {
+    const habilitada = $('#cajahabilitada').val() === '1';
+    $('#camposCaja').toggleClass('hidden', !habilitada).find('input').prop({
+        disabled: !habilitada,
+        required: habilitada,
+    });
 }
 
 // Función mostrar formulario
@@ -318,6 +330,12 @@ function cargarFichaProducto(datos) {
     $('#stock, #stock_actual').val(datos.stock);
     $('#preciocompra, #preciocompra_actual').val(datos.preciocompra);
     $('#precioventa, #precioventa_actual').val(datos.precioventa);
+    $('#cajahabilitada').val(datos.cajahabilitada);
+    $('#versioncaja').val(datos.versioncaja);
+    $('#unidadesporcaja').val(datos.unidadesporcaja);
+    $('#preciocompracaja').val(datos.preciocompracaja);
+    $('#precioventacaja').val(datos.precioventacaja);
+    mostrarCamposCaja();
     $('#descripcion').val(datos.descripcion);
     $('#imagen').val('');
     $('#imagenactual').val(datos.imagen);
@@ -335,6 +353,7 @@ function mostrarAjustes(idproducto) {
 
 function mostrarCambiosDePrecio(idproducto) {
     mostrarHistorialProducto(idproducto, 'listarCambiosDePrecio', 'Historial de precios', {
+        presentacion: 'Presentación',
         preciocompra_anterior: 'Compra anterior',
         preciocompra_nuevo: 'Compra nueva',
         precioventa_anterior: 'Venta anterior',

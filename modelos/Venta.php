@@ -16,35 +16,38 @@ class Venta
             WHERE activo = 1 ORDER BY idmetodopago');
     }
 
-    public function insertar($idcliente, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados, $descuento, $metodo, $pagos)
+    public function insertar($idcliente, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados, $descuento, $metodo, $pagos,
+        $presentaciones = null, $equivalenciasEsperadas = null)
     {
-        $lineas = Inventario::leerLineas($idproducto, $cantidad);
+        $lineas = Inventario::leerLineas($idproducto, $cantidad, $presentaciones);
         if (!is_array($descuento) || array_keys($lineas) !== array_keys($descuento)) {
             throw new DomainException('Complete los descuentos de todos los productos.');
         }
 
-        return ejecutarTransaccion(function () use ($idcliente, $idusuario, $idsucursal, $lineas, $preciosEsperados, $descuento, $metodo, $pagos) {
+        return ejecutarTransaccion(function () use ($idcliente, $idusuario, $idsucursal, $lineas, $preciosEsperados, $descuento, $metodo, $pagos, $equivalenciasEsperadas) {
             $cliente = ejecutarPreparadaFila("SELECT idpersona FROM persona WHERE idpersona = ? AND tipopersona = 'Cliente' AND estado = 1", [$idcliente]);
             if (!$cliente) {
                 throw new DomainException('Seleccione un cliente activo.');
             }
 
-            $movimientos = Inventario::cantidadesPorProducto($lineas, -1);
-            $sucursal = Inventario::bloquearSucursalOperacion($idsucursal, array_key_first($movimientos));
-            $productos = Inventario::bloquearProductos(array_keys($movimientos));
+            $ids = array_column($lineas, 'idproducto');
+            $sucursal = Inventario::bloquearSucursalOperacion($idsucursal, $ids[0]);
+            $productos = Inventario::bloquearProductos($ids);
             Inventario::validarProductosEnSucursal($productos, $sucursal);
+            $lineas = Inventario::resolverPresentaciones($productos, $lineas, $equivalenciasEsperadas);
+            $movimientos = Inventario::cantidadesPorProducto($lineas, -1);
             $precios = Inventario::preciosVigentes($productos, $lineas, 'precioventa', $preciosEsperados);
             $bruto = 0;
             $descuentos = 0;
             $descuentosPorLinea = [];
             foreach ($lineas as $indice => $linea) {
-                $precio = $precios[$linea['idproducto']];
-                $descuentoUnitario = Importe::centavos($descuento[$indice]);
-                if ($descuentoUnitario > $precio) {
-                    throw new DomainException('El descuento por unidad no puede superar el precio.');
+                $precio = $precios[$indice];
+                $descuentoPorPresentacion = Importe::centavos($descuento[$indice]);
+                if ($descuentoPorPresentacion > $precio) {
+                    throw new DomainException('El descuento por presentación no puede superar su precio.');
                 }
                 $bruto = Importe::sumarLinea($bruto, $linea['cantidad'], $precio);
-                $descuentoLinea = $linea['cantidad'] * $descuentoUnitario;
+                $descuentoLinea = $linea['cantidad'] * $descuentoPorPresentacion;
                 $descuentos += $descuentoLinea;
                 $descuentosPorLinea[$indice] = Importe::decimal($descuentoLinea);
             }
@@ -64,9 +67,10 @@ class Venta
 
             foreach ($lineas as $indice => $linea) {
                 guardarCambio(
-                    'INSERT INTO detalleventa (idventa, idproducto, cantidad, precioventa, descuento, fechacreacion, estado)
-                     VALUES (?, ?, ?, ?, ?, NOW(), 1)',
-                    [$idventa, $linea['idproducto'], $linea['cantidad'], Importe::decimal($precios[$linea['idproducto']]), $descuentosPorLinea[$indice]]
+                    'INSERT INTO detalleventa (idventa, idproducto, cantidad, presentacion, equivalencia, precioventa, descuento, fechacreacion, estado)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), 1)',
+                    [$idventa, $linea['idproducto'], $linea['cantidad'], $linea['presentacion'], $linea['equivalencia'],
+                        Importe::decimal($precios[$indice]), $descuentosPorLinea[$indice]]
                 );
             }
             foreach ($pagosAplicados as $pago) {
@@ -161,7 +165,7 @@ class Venta
                 throw new DomainException('La venta no existe o ya fue anulada.');
             }
 
-            $detalle = ejecutarPreparada('SELECT idproducto, cantidad FROM detalleventa WHERE idventa = ?', [$idventa]);
+            $detalle = ejecutarPreparada('SELECT idproducto, cantidad, equivalencia FROM detalleventa WHERE idventa = ?', [$idventa]);
             Inventario::moverDetalleRegistrado($detalle->fetch_all(MYSQLI_ASSOC), $venta['idsucursal'], 1);
             guardarCambio("UPDATE pagos_venta SET estado = 'ANULADO' WHERE idventa = ?", [$idventa]);
             guardarCambio('UPDATE venta SET estado = 0 WHERE idventa = ?', [$idventa]);
@@ -207,7 +211,7 @@ class Venta
     public function listarDetalle(int $idventa)
     {
         return ejecutarPreparada(
-            'SELECT d.idventa, d.idproducto, p.nombre, p.codigo, d.cantidad, d.precioventa, d.descuento,
+            'SELECT d.idventa, d.idproducto, p.nombre, p.codigo, d.cantidad, d.presentacion, d.equivalencia, d.precioventa, d.descuento,
                 (d.cantidad * d.precioventa) AS importe_bruto,
                 (d.cantidad * d.precioventa - d.descuento) AS subtotal
              FROM detalleventa d JOIN producto p ON p.idproducto = d.idproducto

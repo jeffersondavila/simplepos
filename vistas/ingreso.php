@@ -100,14 +100,15 @@ if (!isset($_SESSION['nombre'])) {
                             <thead style="background-color:#A9D0F5">
                               <th>Opciones</th>
                               <th>Producto</th>
+                              <th>Presentación</th>
                               <th>Cantidad</th>
-                              <th>Precio de compra (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
+                              <th>Costo por presentación (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                               <th>Subtotal</th>
                             </thead>
                             <tbody></tbody>
                             <tfoot>
                               <tr>
-                                <th colspan="4">TOTAL</th>
+                                <th colspan="5">TOTAL</th>
                                 <th>
                                   <h4 id="total"><?php echo htmlspecialchars(PRO_MONEDA); ?> 0.00</h4>
                                 </th>
@@ -157,7 +158,7 @@ if (!isset($_SESSION['nombre'])) {
                 <th>Opciones</th>
                 <th>Nombre</th>
                 <th>Código</th>
-                <th>Stock</th>
+                <th>Stock (unidades)</th>
                 <th>Imagen</th>
               </thead>
               <tbody></tbody>
@@ -180,7 +181,7 @@ if (!isset($_SESSION['nombre'])) {
   ?>
     <script src="../public/js/jsQR-1.4.0.js"></script>
     <script src="scripts/lector_qr.js"></script>
-    <script src="scripts/compra.js"></script>
+    <script src="scripts/compra.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/compra.js') ?>"></script>
 <?php
   }
 }

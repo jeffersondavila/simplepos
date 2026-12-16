@@ -21,7 +21,9 @@ try {
                 $_POST['idsucursal_origen'] ?? null,
                 $_POST['idsucursal_destino'] ?? null,
                 $_POST['idproducto'] ?? [],
-                $_POST['cantidad'] ?? []
+                $_POST['cantidad'] ?? [],
+                $_POST['presentacion'] ?? null,
+                $_POST['equivalencia_esperada'] ?? null
             );
             echo 'Traspaso registrado correctamente';
             break;
@@ -54,6 +56,8 @@ try {
                     'producto' => $fila->producto,
                     'codigo' => $fila->codigo,
                     'stock_actual' => $fila->stock,
+                    'presentacion' => $fila->presentacion,
+                    'equivalencia' => $fila->equivalencia,
                     'cantidad' => $fila->cantidad,
                     'estado' => $fila->estado,
                 ];
@@ -96,11 +100,9 @@ try {
             if ($origen > 0) {
                 $registros = (new Producto())->listarActivos($origen);
                 while ($fila = $registros->fetch_object()) {
-                    $nombre = htmlspecialchars(json_encode($fila->nombre, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8');
                     $imagen = $fila->imagen ? '../files/productos/' . rawurlencode($fila->imagen) : '../public/img/default-50x50.gif';
                     $data[] = [
-                        'opciones' => '<button type="button" class="btn btn-info" aria-label="Agregar producto" onclick="agregarDetalle(' . (int) $fila->idproducto .
-                            ',' . $nombre . ',' . (int) $fila->stock . ')"><i class="fa fa-plus"></i></button>',
+                        'opciones' => botonesPresentacionArticulo($fila, null, true),
                         'codigo' => htmlspecialchars($fila->codigo),
                         'nombre' => htmlspecialchars($fila->nombre),
                         'stock' => $fila->stock,

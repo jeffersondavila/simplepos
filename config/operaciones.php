@@ -1,12 +1,17 @@
 <?php
 require_once __DIR__ . '/PreciosActualizados.php';
+require_once __DIR__ . '/Presentacion.php';
 
 function responderErrorOperacion(Throwable $error): void
 {
     if ($error instanceof PreciosActualizados) {
         http_response_code(409);
         header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode(['mensaje' => $error->getMessage(), 'precios' => $error->precios()]);
+        $respuesta = ['mensaje' => $error->getMessage(), 'precios' => $error->precios()];
+        if ($error->preciosCaja()) {
+            $respuesta['precios_caja'] = $error->preciosCaja();
+        }
+        echo json_encode($respuesta);
         return;
     }
 
@@ -20,4 +25,33 @@ function responderErrorOperacion(Throwable $error): void
     error_log('Operación fallida: ' . $error->getMessage());
     http_response_code(500);
     echo 'No se pudo completar la operación.';
+}
+
+function botonesPresentacionArticulo(object $articulo, ?string $campoPrecio, bool $limitarStock): string
+{
+    $presentaciones = [Presentacion::UNIDAD => 1];
+    if ((int) $articulo->cajahabilitada && (int) $articulo->unidadesporcaja > 0) {
+        $presentaciones[Presentacion::CAJA] = (int) $articulo->unidadesporcaja;
+    }
+    $botones = [];
+    foreach ($presentaciones as $presentacion => $equivalencia) {
+        $datos = [
+            'idproducto' => (int) $articulo->idproducto,
+            'nombre' => $articulo->nombre,
+            'stock' => (int) $articulo->stock,
+            'presentacion' => $presentacion,
+            'equivalencia' => $equivalencia,
+        ];
+        if ($campoPrecio !== null) {
+            $campo = $presentacion === Presentacion::CAJA ? $campoPrecio . 'caja' : $campoPrecio;
+            $datos['precio'] = $articulo->$campo;
+        }
+        $argumento = htmlspecialchars(json_encode($datos, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');
+        $etiqueta = Presentacion::etiqueta($presentacion, $equivalencia);
+        $accesible = count($presentaciones) === 1 ? 'Agregar producto' : 'Agregar ' . $etiqueta;
+        $deshabilitado = $limitarStock && $articulo->stock < $equivalencia ? ' disabled' : '';
+        $botones[] = '<button type="button" class="btn btn-default btn-sm" aria-label="' . $accesible . '"' .
+            $deshabilitado . ' onclick="agregarDetalle(' . $argumento . ')">' . $etiqueta . '</button>';
+    }
+    return implode(' ', $botones);
 }

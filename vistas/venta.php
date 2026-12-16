@@ -89,15 +89,16 @@ if (!isset($_SESSION['nombre'])) {
                             <thead style="background-color:#A9D0F5">
                               <th>Opciones</th>
                               <th>Producto</th>
+                              <th>Presentación</th>
                               <th>Cantidad</th>
-                              <th>Precio de venta (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
-                              <th>Descuento por unidad (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
+                              <th>Precio por presentación (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
+                              <th>Descuento por presentación (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                               <th>Subtotal</th>
                             </thead>
                             <tbody></tbody>
                             <tfoot>
                               <tr>
-                                <th colspan="5">TOTAL</th>
+                                <th colspan="6">TOTAL</th>
                                 <th>
                                   <h4 id="total"><?php echo htmlspecialchars(PRO_MONEDA); ?> 0.00</h4>
                                 </th>
@@ -153,8 +154,8 @@ if (!isset($_SESSION['nombre'])) {
                 <th>Nombre</th>
                 <th>Categoria</th>
                 <th>Código</th>
-                <th>Stock</th>
-                <th>Precio Venta</th>
+                <th>Stock (unidades)</th>
+                <th>Precio por unidad</th>
                 <th>Imagen</th>
               </thead>
               <tbody></tbody>

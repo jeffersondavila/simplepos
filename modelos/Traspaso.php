@@ -3,7 +3,8 @@ require_once __DIR__ . '/Inventario.php';
 
 class Traspaso
 {
-    public function insertar($idusuario, string $motivo, string $observaciones, $origen, $destino, $idproducto, $cantidad): void
+    public function insertar($idusuario, string $motivo, string $observaciones, $origen, $destino, $idproducto, $cantidad,
+        $presentaciones = null, $equivalenciasEsperadas = null): void
     {
         if ($motivo === '' || mb_strlen($motivo) > 200) {
             throw new DomainException('Ingrese un motivo de hasta 200 caracteres para el traspaso.');
@@ -11,13 +12,14 @@ class Traspaso
         $origen = filter_var($origen, FILTER_VALIDATE_INT);
         $destino = filter_var($destino, FILTER_VALIDATE_INT);
         $this->validarSucursales($origen, $destino);
-        $lineas = Inventario::leerLineas($idproducto, $cantidad);
+        $lineas = Inventario::leerLineas($idproducto, $cantidad, $presentaciones);
 
-        ejecutarTransaccion(function () use ($idusuario, $motivo, $observaciones, $origen, $destino, $lineas) {
+        ejecutarTransaccion(function () use ($idusuario, $motivo, $observaciones, $origen, $destino, $lineas, $equivalenciasEsperadas) {
             Inventario::bloquearSucursales([$origen, $destino]);
-            $salidas = Inventario::cantidadesPorProducto($lineas, -1);
-            $productos = Inventario::bloquearProductos(array_keys($salidas));
+            $productos = Inventario::bloquearProductos(array_column($lineas, 'idproducto'));
             Inventario::validarProductosEnSucursal($productos, $origen);
+            $lineas = Inventario::resolverPresentaciones($productos, $lineas, $equivalenciasEsperadas);
+            $salidas = Inventario::cantidadesPorProducto($lineas, -1);
             Inventario::saldos($productos, $salidas);
 
             $idtraspaso = insertarYObtenerId(
@@ -25,9 +27,18 @@ class Traspaso
                  VALUES (?, ?, ?, ?, ?)',
                 [$idusuario, $motivo, $observaciones, $origen, $destino]
             );
-            foreach ($salidas as $id => $salida) {
-                guardarCambio('INSERT INTO detalletraspaso (idtraspaso, idproducto, cantidad) VALUES (?, ?, ?)',
-                    [$idtraspaso, $id, -$salida]);
+            $renglones = [];
+            foreach ($lineas as $linea) {
+                $clave = $linea['idproducto'] . ':' . $linea['presentacion'];
+                if (isset($renglones[$clave])) {
+                    $renglones[$clave]['cantidad'] += $linea['cantidad'];
+                } else {
+                    $renglones[$clave] = $linea;
+                }
+            }
+            foreach ($renglones as $linea) {
+                guardarCambio('INSERT INTO detalletraspaso (idtraspaso, idproducto, cantidad, presentacion, equivalencia) VALUES (?, ?, ?, ?, ?)',
+                    [$idtraspaso, $linea['idproducto'], $linea['cantidad'], $linea['presentacion'], $linea['equivalencia']]);
             }
         });
     }
@@ -37,7 +48,7 @@ class Traspaso
         ejecutarTransaccion(function () use ($idtraspaso, $destinoHistorico) {
             $traspaso = $this->bloquearPendiente($idtraspaso);
             $detalle = ejecutarPreparada(
-                'SELECT d.iddetalletraspaso, d.idproducto, d.cantidad, d.estado, p.idsucursal
+                'SELECT d.iddetalletraspaso, d.idproducto, d.cantidad, d.equivalencia, d.estado, p.idsucursal
                  FROM detalletraspaso d JOIN producto p ON p.idproducto = d.idproducto
                  WHERE d.idtraspaso = ? ORDER BY d.iddetalletraspaso',
                 [$idtraspaso]
@@ -147,7 +158,7 @@ class Traspaso
         return ejecutarPreparada(
             'SELECT d.iddetalletraspaso, d.idtraspaso, d.idproducto, d.idproducto_destino,
                 p.nombre AS producto, p.codigo, p.stock, p.imagen, p.idsucursal,
-                d.cantidad, d.estado
+                d.cantidad, d.presentacion, d.equivalencia, d.estado
              FROM detalletraspaso d JOIN producto p ON p.idproducto = d.idproducto
              WHERE d.idtraspaso = ? ORDER BY d.iddetalletraspaso',
             [$idtraspaso]

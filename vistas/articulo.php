@@ -83,19 +83,43 @@ if (!isset($_SESSION['nombre'])) {
                                             <select name="idsucursal" id="idsucursal" class="form-control selectpicker" data-live-search="true" required></select>
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                            <label for="stock">Stock <span class="text-danger">(*)</span></label>
+                                            <label for="stock">Stock (unidades) <span class="text-danger">(*)</span></label>
                                             <input class="form-control" type="number" name="stock" id="stock" min="0" max="2147483647" required>
                                             <input type="hidden" name="stock_actual" id="stock_actual">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                            <label for="preciocompra">Precio de compra (<?= htmlspecialchars(PRO_MONEDA) ?>) <span class="text-danger">(*)</span></label>
+                                            <label for="preciocompra">Costo de compra por unidad (<?= htmlspecialchars(PRO_MONEDA) ?>) <span class="text-danger">(*)</span></label>
                                             <input class="form-control" type="number" min="0" max="99999999.99" step="0.01" name="preciocompra" id="preciocompra" required>
                                             <input type="hidden" name="preciocompra_actual" id="preciocompra_actual">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                                            <label for="precioventa">Precio de venta (<?= htmlspecialchars(PRO_MONEDA) ?>) <span class="text-danger">(*)</span></label>
+                                            <label for="precioventa">Precio de venta por unidad (<?= htmlspecialchars(PRO_MONEDA) ?>) <span class="text-danger">(*)</span></label>
                                             <input class="form-control" type="number" min="0" max="99999999.99" step="0.01" name="precioventa" id="precioventa" required>
                                             <input type="hidden" name="precioventa_actual" id="precioventa_actual">
+                                        </div>
+                                        <div class="form-group col-lg-6 col-md-6 col-xs-12">
+                                            <label for="cajahabilitada">Presentación Caja</label>
+                                            <select class="form-control" name="cajahabilitada" id="cajahabilitada">
+                                                <option value="0">Deshabilitada</option>
+                                                <option value="1">Habilitada</option>
+                                            </select>
+                                            <input type="hidden" name="versioncaja" id="versioncaja">
+                                        </div>
+                                        <div class="col-xs-12 hidden" id="camposCaja">
+                                            <div class="row">
+                                                <div class="form-group col-sm-4">
+                                                    <label for="unidadesporcaja">Unidades por caja</label>
+                                                    <input class="form-control" type="number" name="unidadesporcaja" id="unidadesporcaja" min="1" max="2147483647" step="1" disabled>
+                                                </div>
+                                                <div class="form-group col-sm-4">
+                                                    <label for="preciocompracaja">Costo de compra por caja (<?= htmlspecialchars(PRO_MONEDA) ?>)</label>
+                                                    <input class="form-control" type="number" name="preciocompracaja" id="preciocompracaja" min="0" max="99999999.99" step="0.01" disabled>
+                                                </div>
+                                                <div class="form-group col-sm-4">
+                                                    <label for="precioventacaja">Precio de venta por caja (<?= htmlspecialchars(PRO_MONEDA) ?>)</label>
+                                                    <input class="form-control" type="number" name="precioventacaja" id="precioventacaja" min="0" max="99999999.99" step="0.01" disabled>
+                                                </div>
+                                            </div>
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                             <label for="descripcion">Descripción</label>

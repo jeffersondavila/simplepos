@@ -25,7 +25,9 @@ try {
                 $_POST['precio_esperado'] ?? $_POST['precioventa'] ?? null,
                 $_POST['descuento'] ?? [],
                 $_POST['metodopago'] ?? '',
-                $_POST['pagos_detalle'] ?? []
+                $_POST['pagos_detalle'] ?? [],
+                $_POST['presentacion'] ?? null,
+                $_POST['equivalencia_esperada'] ?? null
             );
             break;
 
@@ -55,16 +57,17 @@ try {
             $detalle = $venta->listarDetalle($id);
 
             echo '<thead style="background-color:#A9D0F5"><tr>
-                    <th>Opciones</th><th>Producto</th><th>Cantidad</th>
-                    <th>Precio venta</th><th>Descuento total</th><th>Subtotal</th>
+                    <th>Opciones</th><th>Producto</th><th>Presentación</th><th>Cantidad</th>
+                    <th>Precio por presentación</th><th>Descuento total</th><th>Subtotal</th>
                   </tr></thead><tbody>';
             while ($fila = $detalle->fetch_object()) {
                 echo '<tr><td></td><td>' . htmlspecialchars($fila->nombre) . '</td><td>' .
+                    htmlspecialchars(Presentacion::etiqueta($fila->presentacion, (int) $fila->equivalencia)) . '</td><td>' .
                     htmlspecialchars($fila->cantidad) . '</td><td>' . htmlspecialchars($fila->precioventa) .
                     '</td><td>' . htmlspecialchars($fila->descuento) . '</td><td>' .
                     htmlspecialchars($fila->subtotal) . '</td></tr>';
             }
-            echo '</tbody><tfoot><tr><th colspan="5">TOTAL REGISTRADO</th><th>' .
+            echo '</tbody><tfoot><tr><th colspan="6">TOTAL REGISTRADO</th><th>' .
                 htmlspecialchars(PRO_MONEDA . ' ' . $registro['totalventa']) . '</th></tr></tfoot>';
             break;
 
@@ -110,12 +113,9 @@ try {
             $data = [];
 
             while ($fila = $registros->fetch_object()) {
-                $nombre = htmlspecialchars(json_encode($fila->nombre, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8');
-                $disabled = $fila->stock <= 0 ? ' disabled title="Producto agotado"' : '';
                 $imagen = $fila->imagen ? '../files/productos/' . rawurlencode($fila->imagen) : '../public/img/default-50x50.gif';
                 $data[] = [
-                    '<button type="button" class="btn btn-warning" aria-label="Agregar producto"' . $disabled . ' onclick="agregarDetalle(' . (int) $fila->idproducto .
-                        ',' . $nombre . ',' . $fila->precioventa . ',' . (int) $fila->stock . ')"><span class="fa fa-plus"></span></button>',
+                    botonesPresentacionArticulo($fila, 'precioventa', true),
                     htmlspecialchars($fila->nombre), htmlspecialchars($fila->categoria), htmlspecialchars($fila->codigo),
                     $fila->stock, $fila->precioventa, '<img src="' . $imagen . '" height="50" width="50" alt="">',
                 ];

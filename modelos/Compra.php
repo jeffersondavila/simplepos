@@ -4,23 +4,26 @@ require_once __DIR__ . '/../config/Importe.php';
 
 class Compra
 {
-    public function insertar($idproveedor, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados): void
+    public function insertar($idproveedor, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados,
+        $presentaciones = null, $equivalenciasEsperadas = null): void
     {
-        $lineas = Inventario::leerLineas($idproducto, $cantidad);
-        ejecutarTransaccion(function () use ($idproveedor, $idusuario, $idsucursal, $lineas, $preciosEsperados) {
+        $lineas = Inventario::leerLineas($idproducto, $cantidad, $presentaciones);
+        ejecutarTransaccion(function () use ($idproveedor, $idusuario, $idsucursal, $lineas, $preciosEsperados, $equivalenciasEsperadas) {
             $proveedor = ejecutarPreparadaFila("SELECT idpersona FROM persona WHERE idpersona = ? AND tipopersona = 'Proveedor' AND estado = 1", [$idproveedor]);
             if (!$proveedor) {
                 throw new DomainException('Seleccione un proveedor activo.');
             }
 
-            $movimientos = Inventario::cantidadesPorProducto($lineas);
-            $sucursal = Inventario::bloquearSucursalOperacion($idsucursal, array_key_first($movimientos));
-            $productos = Inventario::bloquearProductos(array_keys($movimientos));
+            $ids = array_column($lineas, 'idproducto');
+            $sucursal = Inventario::bloquearSucursalOperacion($idsucursal, $ids[0]);
+            $productos = Inventario::bloquearProductos($ids);
             Inventario::validarProductosEnSucursal($productos, $sucursal);
+            $lineas = Inventario::resolverPresentaciones($productos, $lineas, $equivalenciasEsperadas);
+            $movimientos = Inventario::cantidadesPorProducto($lineas);
             $precios = Inventario::preciosVigentes($productos, $lineas, 'preciocompra', $preciosEsperados);
             $total = 0;
-            foreach ($lineas as $linea) {
-                $total = Importe::sumarLinea($total, $linea['cantidad'], $precios[$linea['idproducto']]);
+            foreach ($lineas as $indice => $linea) {
+                $total = Importe::sumarLinea($total, $linea['cantidad'], $precios[$indice]);
             }
 
             Inventario::mover($movimientos);
@@ -29,11 +32,12 @@ class Compra
                  VALUES (?, ?, ?, ?, NOW(), 1)',
                 [$idproveedor, $idusuario, $sucursal, Importe::decimal($total)]
             );
-            foreach ($lineas as $linea) {
+            foreach ($lineas as $indice => $linea) {
                 guardarCambio(
-                    'INSERT INTO detallecompra (idcompra, idproducto, cantidad, preciocompra, fechacreacion, estado)
-                     VALUES (?, ?, ?, ?, NOW(), 1)',
-                    [$idcompra, $linea['idproducto'], $linea['cantidad'], Importe::decimal($precios[$linea['idproducto']])]
+                    'INSERT INTO detallecompra (idcompra, idproducto, cantidad, presentacion, equivalencia, preciocompra, fechacreacion, estado)
+                     VALUES (?, ?, ?, ?, ?, ?, NOW(), 1)',
+                    [$idcompra, $linea['idproducto'], $linea['cantidad'], $linea['presentacion'], $linea['equivalencia'],
+                        Importe::decimal($precios[$indice])]
                 );
             }
         });
@@ -57,7 +61,7 @@ class Compra
                 throw new DomainException('La compra no existe o su estado ya cambió.');
             }
 
-            $detalle = ejecutarPreparada('SELECT idproducto, cantidad FROM detallecompra WHERE idcompra = ?', [$idcompra]);
+            $detalle = ejecutarPreparada('SELECT idproducto, cantidad, equivalencia FROM detallecompra WHERE idcompra = ?', [$idcompra]);
             $signo = $destino === 0 ? -1 : 1;
             Inventario::moverDetalleRegistrado($detalle->fetch_all(MYSQLI_ASSOC), $compra['idsucursal'], $signo);
             guardarCambio('UPDATE compra SET estado = ? WHERE idcompra = ?', [$destino, $idcompra]);
@@ -85,7 +89,7 @@ class Compra
     public function listarDetalle(int $idcompra)
     {
         return ejecutarPreparada(
-            'SELECT d.idcompra, d.idproducto, p.nombre, d.cantidad, d.preciocompra,
+            'SELECT d.idcompra, d.idproducto, p.nombre, d.cantidad, d.presentacion, d.equivalencia, d.preciocompra,
                 d.cantidad * d.preciocompra AS subtotal
              FROM detallecompra d JOIN producto p ON p.idproducto = d.idproducto
              WHERE d.idcompra = ? ORDER BY d.iddetallecompra',

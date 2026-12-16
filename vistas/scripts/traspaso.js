@@ -2,13 +2,14 @@ let tabla;
 let tablaProductos;
 let guardando = false;
 const lectorQr = crearLectorQr('traspaso', '#idsucursal_origen', producto =>
-    agregarUnidadProducto(producto.idproducto, producto.nombre, producto.stock));
+    agregarPresentacion(producto));
 
 function init() {
     mostrarform(false);
     listar();
 
     $('#formulario').on('submit', guardarTraspaso);
+    $('#detalles').on('input', '[name="cantidad[]"]', actualizarFormulario);
     $('#idsucursal_origen, #idsucursal_destino').on('change', actualizarFormulario);
     $('#idsucursal_destino').on('change', lectorQr.cerrar);
     operaciones.prepararCatalogo('#idsucursal_origen', listarProductos);
@@ -40,10 +41,13 @@ function actualizarFormulario() {
     destino.find('option').each(function () { this.disabled = this.value && this.value === origen; });
     destino.selectpicker('refresh');
 
-    const hayProductos = $('#detalles tbody tr').length > 0;
+    const filas = $('#detalles tbody tr');
+    const hayProductos = filas.length > 0;
+    const stockSuficiente = operaciones.existenciasSuficientes(filas);
+    $('#estado-cantidades-traspaso').text(stockSuficiente ? '' : 'Revise las cantidades y las unidades disponibles en origen.');
     $('#idsucursal_origen').prop('disabled', hayProductos).selectpicker('refresh');
     operaciones.actualizarAccionesArticulos(origen, guardando);
-    $('#btnGuardar').prop('disabled', guardando || !origen || !destino.val() || !hayProductos);
+    $('#btnGuardar').prop('disabled', guardando || !origen || !destino.val() || !hayProductos || !stockSuficiente);
 }
 
 function listar() {
@@ -235,7 +239,8 @@ function mostrar(idtraspaso) {
         const filas = $('#tbldetalles tbody').empty();
         detalleRespuesta[0].aaData.forEach(function (renglon) {
             const fila = $('<tr>');
-            [renglon.producto, renglon.codigo, renglon.stock_actual, renglon.cantidad, renglon.estado]
+            const presentacion = operaciones.etiquetaPresentacion(renglon.presentacion, renglon.equivalencia);
+            [renglon.producto, renglon.codigo, presentacion, renglon.cantidad, renglon.stock_actual, renglon.estado]
                 .forEach(valor => $('<td>').text(valor).appendTo(fila));
             fila.appendTo(filas);
         });
@@ -316,32 +321,14 @@ function listarProductos() {
     });
 }
 
-function agregarDetalle(id, producto, stock) {
-    operaciones.agregarDesdeCatalogo(() => agregarUnidadProducto(id, producto, stock));
+function agregarDetalle(producto) {
+    operaciones.agregarDesdeCatalogo(() => agregarPresentacion(producto));
 }
 
-function agregarUnidadProducto(id, producto, stock) {
-    const mensajeStock = 'No hay más unidades disponibles de ' + producto + '.';
-    const existente = $('#producto-' + id);
-    if (existente.length) {
-        existente.find('.stock-actual').text(stock);
-        return operaciones.incrementarCantidad(existente.find('[name="cantidad[]"]'), mensajeStock, stock);
-    }
-    if (stock < 1) throw new Error(mensajeStock);
-
-    const fila = $('<tr>').attr('id', 'producto-' + id);
-    const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
-    quitar.on('click', function () {
-        fila.remove();
-        actualizarFormulario();
-    });
-    $('<td>').append(quitar).appendTo(fila);
-    $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
-    $('<td>').addClass('stock-actual').text(stock).appendTo(fila);
-    $('<td>').append(operaciones.cantidadArticulo(producto, stock)).appendTo(fila);
-    fila.appendTo('#detalles tbody');
-    actualizarFormulario();
-    return 1;
+function agregarPresentacion(producto) {
+    return operaciones.agregarRenglonArticulo(producto, (fila, nombre, precio, stock) => {
+        $('<td>').addClass('stock-actual').text(stock).appendTo(fila);
+    }, actualizarFormulario, true);
 }
 
 init();

@@ -2,16 +2,21 @@
 require_once __DIR__ . '/../config/Conexion.php';
 require_once __DIR__ . '/../config/Importe.php';
 require_once __DIR__ . '/../config/PreciosActualizados.php';
+require_once __DIR__ . '/../config/Presentacion.php';
 
 final class Inventario
 {
     private const MAX_UNIDADES = 2147483647;
 
-    public static function leerLineas($productos, $cantidades): array
+    public static function leerLineas($productos, $cantidades, $presentaciones = null): array
     {
         if (!is_array($productos) || !$productos || !is_array($cantidades) ||
             array_keys($productos) !== array_keys($cantidades)) {
             throw new DomainException('Agregue al menos un producto con su cantidad.');
+        }
+        if ($presentaciones !== null &&
+            (!is_array($presentaciones) || array_keys($productos) !== array_keys($presentaciones))) {
+            throw new DomainException('Seleccione la presentación de cada renglón.');
         }
 
         $lineas = [];
@@ -22,7 +27,33 @@ final class Inventario
             if ($id === false || $cantidad === false) {
                 throw new DomainException('Los productos deben tener cantidades enteras mayores a cero.');
             }
-            $lineas[$indice] = ['idproducto' => $id, 'cantidad' => $cantidad];
+            $presentacion = $presentaciones === null ? Presentacion::UNIDAD : $presentaciones[$indice];
+            if (!in_array($presentacion, [Presentacion::UNIDAD, Presentacion::CAJA], true)) {
+                throw new DomainException('Seleccione Unidad o Caja en cada renglón.');
+            }
+            $lineas[$indice] = ['idproducto' => $id, 'cantidad' => $cantidad, 'presentacion' => $presentacion];
+        }
+        return $lineas;
+    }
+
+    public static function resolverPresentaciones(array $productos, array $lineas, $esperadas): array
+    {
+        if ($esperadas !== null && (!is_array($esperadas) || array_keys($lineas) !== array_keys($esperadas))) {
+            throw new DomainException('Vuelva a agregar los artículos para consultar sus presentaciones vigentes.');
+        }
+        foreach ($lineas as $indice => $linea) {
+            $producto = $productos[$linea['idproducto']];
+            $equivalencia = 1;
+            if ($linea['presentacion'] === Presentacion::CAJA) {
+                $equivalencia = (int) $producto['unidadesporcaja'];
+                if (!(int) $producto['cajahabilitada'] || $equivalencia < 1) {
+                    throw new DomainException('La presentación Caja de ' . $producto['nombre'] . ' no está habilitada.');
+                }
+            }
+            if ($esperadas !== null && filter_var($esperadas[$indice], FILTER_VALIDATE_INT) !== $equivalencia) {
+                throw new DomainException('Cambió la equivalencia de ' . $producto['nombre'] . '. Quite ese renglón y vuelva a agregarlo.');
+            }
+            $lineas[$indice]['equivalencia'] = $equivalencia;
         }
         return $lineas;
     }
@@ -32,13 +63,26 @@ final class Inventario
         $cantidades = [];
         foreach ($lineas as $linea) {
             $id = (int) $linea['idproducto'];
-            $cantidades[$id] = ($cantidades[$id] ?? 0) + $signo * (int) $linea['cantidad'];
+            $cantidad = (int) $linea['cantidad'];
+            $equivalencia = (int) $linea['equivalencia'];
+            if ($cantidad < 1 || $equivalencia < 1) {
+                throw new DomainException('La operación contiene cantidades o equivalencias inválidas.');
+            }
+            if ($cantidad > intdiv(self::MAX_UNIDADES, $equivalencia)) {
+                throw new DomainException('La cantidad del artículo supera el máximo de unidades permitido.');
+            }
+            $unidades = ($cantidades[$id] ?? 0) + $signo * $cantidad * $equivalencia;
+            if (abs($unidades) > self::MAX_UNIDADES) {
+                throw new DomainException('La cantidad del artículo supera el máximo de unidades permitido.');
+            }
+            $cantidades[$id] = $unidades;
         }
         return $cantidades;
     }
 
     public static function bloquearProductos(array $ids): array
     {
+        $ids = array_values(array_unique($ids));
         $marcadores = implode(',', array_fill(0, count($ids), '?'));
         $resultado = ejecutarPreparada("SELECT * FROM producto WHERE idproducto IN ($marcadores) ORDER BY idproducto FOR UPDATE", $ids);
         if ($resultado === false) {
@@ -109,23 +153,28 @@ final class Inventario
 
     public static function preciosVigentes(array $productos, array $lineas, string $campo, $esperados): array
     {
-        $precios = array_map(static fn(array $producto) => Importe::centavos($producto[$campo]), $productos);
-        if ($esperados === null) {
-            return $precios;
-        }
-        if (!is_array($esperados) || array_keys($esperados) !== array_keys($lineas)) {
+        if ($esperados !== null && (!is_array($esperados) || array_keys($esperados) !== array_keys($lineas))) {
             throw new DomainException('Vuelva a cargar los artículos para consultar sus precios vigentes.');
         }
 
+        $precios = [];
         $actualizados = [];
+        $actualizadosCaja = [];
         foreach ($lineas as $indice => $linea) {
             $id = $linea['idproducto'];
-            if ($precios[$id] !== Importe::centavos($esperados[$indice])) {
-                $actualizados[$id] = Importe::decimal($precios[$id]);
+            $esCaja = $linea['presentacion'] === Presentacion::CAJA;
+            $precio = Importe::centavos($productos[$id][$esCaja ? $campo . 'caja' : $campo]);
+            $precios[$indice] = $precio;
+            if ($esperados !== null && $precio !== Importe::centavos($esperados[$indice])) {
+                if ($esCaja) {
+                    $actualizadosCaja[$id] = Importe::decimal($precio);
+                } else {
+                    $actualizados[$id] = Importe::decimal($precio);
+                }
             }
         }
-        if ($actualizados) {
-            throw new PreciosActualizados($actualizados);
+        if ($actualizados || $actualizadosCaja) {
+            throw new PreciosActualizados($actualizados, $actualizadosCaja);
         }
         return $precios;
     }
@@ -207,10 +256,12 @@ final class Inventario
     public static function crearFichaEnSucursal(array $producto, int $sucursal): int
     {
         return insertarYObtenerId(
-            'INSERT INTO producto (idcategoria, idsucursal, codigo, nombre, stock, descripcion, imagen, preciocompra, precioventa, estado)
-             VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)',
+            'INSERT INTO producto (idcategoria, idsucursal, codigo, nombre, stock, descripcion, imagen, preciocompra, precioventa,
+                estado, cajahabilitada, unidadesporcaja, preciocompracaja, precioventacaja)
+             VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$producto['idcategoria'], $sucursal, $producto['codigo'], $producto['nombre'], $producto['descripcion'],
-                $producto['imagen'], $producto['preciocompra'], $producto['precioventa'], $producto['estado']]
+                $producto['imagen'], $producto['preciocompra'], $producto['precioventa'], $producto['estado'],
+                $producto['cajahabilitada'], $producto['unidadesporcaja'], $producto['preciocompracaja'], $producto['precioventacaja']]
         );
     }
 

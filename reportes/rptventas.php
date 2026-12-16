@@ -36,7 +36,12 @@ class TicketVentaPdf extends FPDF
 
     public function importe(string $etiqueta, $importe): void
     {
-        $this->Cell(38, 4, $this->codificar($etiqueta));
+        $texto = $this->codificar($etiqueta);
+        if ($this->GetStringWidth($texto) > 36) {
+            $this->texto($etiqueta);
+            $texto = '';
+        }
+        $this->Cell(38, 4, $texto);
         $this->Cell(32, 4, $this->codificar(importeComprobante($importe)), 0, 1, 'R');
     }
 
@@ -82,7 +87,7 @@ foreach ($comprobante['detalles'] as $detalle) {
         $pdf->texto('Recibo #' . $venta['idventa'] . ' - continuación');
     }
     $pdf->texto($detalle['nombre']);
-    $pdf->importe($detalle['cantidad'] . ' x ' . importeComprobante($detalle['precioventa']), $detalle['subtotal']);
+    $pdf->importe(cantidadComprobante($detalle) . ' x ' . importeComprobante($detalle['precioventa']), $detalle['subtotal']);
 }
 $pdf->separar();
 

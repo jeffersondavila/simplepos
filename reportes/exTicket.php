@@ -51,7 +51,7 @@ function textoTicketHtml($valor): string
         <?php foreach ($comprobante['detalles'] as $detalle): ?>
             <tr>
                 <td><?= textoTicketHtml($detalle['nombre']) ?><br>
-                    <small><?= textoTicketHtml($detalle['cantidad'] . ' x ' . importeComprobante($detalle['precioventa'])) ?></small></td>
+                    <small><?= textoTicketHtml(cantidadComprobante($detalle) . ' x ' . importeComprobante($detalle['precioventa'])) ?></small></td>
                 <td><?= textoTicketHtml(importeComprobante($detalle['subtotal'])) ?></td>
             </tr>
         <?php endforeach; ?>

@@ -76,8 +76,9 @@ if (!isset($_SESSION["nombre"])) {
                                             <thead style="background-color:#A9D0F5">
                                                 <th>Opciones</th>
                                                 <th>Producto</th>
-                                                <th>Stock Actual</th>
+                                                <th>Presentación</th>
                                                 <th>Cantidad a Traspasar</th>
+                                                <th>Stock actual (unidades)</th>
                                             </thead>
                                             <tbody>
                                             </tbody>
@@ -90,6 +91,7 @@ if (!isset($_SESSION["nombre"])) {
                                             <i class="fa fa-camera" aria-hidden="true"></i> Escanear QR
                                         </button>
                                         <p id="ayudaSucursalArticulos" class="help-block">Selecciona la sucursal de origen para agregar artículos.</p>
+                                        <p id="estado-cantidades-traspaso" class="text-danger" role="status"></p>
                                     </div>
 
                                     <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
@@ -115,7 +117,7 @@ if (!isset($_SESSION["nombre"])) {
                                                     <th>Opciones</th>
                                                     <th>Código</th>
                                                     <th>Nombre</th>
-                                                    <th>Stock</th>
+                                                    <th>Stock (unidades)</th>
                                                     <th>Imagen</th>
                                                 </thead>
                                                 <tbody>
@@ -146,8 +148,9 @@ if (!isset($_SESSION["nombre"])) {
                                                 <thead>
                                                     <th>Producto</th>
                                                     <th>Código</th>
-                                                    <th>Stock Actual</th>
+                                                    <th>Presentación</th>
                                                     <th>Cantidad</th>
+                                                    <th>Stock actual (unidades)</th>
                                                     <th>Estado</th>
                                                 </thead>
                                                 <tbody>
@@ -177,7 +180,7 @@ if (!isset($_SESSION["nombre"])) {
     ?>
         <script src="../public/js/jsQR-1.4.0.js"></script>
         <script src="scripts/lector_qr.js"></script>
-        <script src="scripts/traspaso.js"></script>
+        <script src="scripts/traspaso.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/traspaso.js') ?>"></script>
 <?php
     }
 }

@@ -33,13 +33,22 @@ switch ($_GET["op"]) {
                 $_POST['preciocompra'] ?? '', $_POST['precioventa'] ?? '', (int) ($_POST['idsucursal'] ?? 0),
                 (int) $_SESSION['idusuario'],
             ];
+            $caja = isset($_POST['cajahabilitada']) ? [
+                'cajahabilitada' => $_POST['cajahabilitada'],
+                'unidadesporcaja' => $_POST['unidadesporcaja'] ?? '',
+                'preciocompracaja' => $_POST['preciocompracaja'] ?? '',
+                'precioventacaja' => $_POST['precioventacaja'] ?? '',
+            ] : null;
             if ($idproducto) {
                 $stockEsperado = filter_var($_POST['stock_actual'] ?? '', FILTER_VALIDATE_INT);
                 $datos[] = $stockEsperado === false ? null : $stockEsperado;
                 $datos[] = ['compra' => $_POST['preciocompra_actual'] ?? null, 'venta' => $_POST['precioventa_actual'] ?? null];
+                $datos[] = $caja;
+                $datos[] = filter_input(INPUT_POST, 'versioncaja') ?: null;
                 $ficha = $producto->editar($idproducto, ...$datos);
                 $mensaje = 'Datos actualizados correctamente';
             } else {
+                $datos[] = $caja;
                 $ficha = $producto->insertar(...$datos);
                 $mensaje = 'Datos registrados correctamente';
             }
@@ -122,7 +131,7 @@ switch ($_GET["op"]) {
                 "6" => htmlspecialchars(PRO_MONEDA . ' ' . $reg->preciocompra),
                 "7" => htmlspecialchars(PRO_MONEDA . ' ' . $reg->precioventa),
                 "8" => "<img src='".(!empty($reg->imagen) ? '../files/productos/'.htmlspecialchars($reg->imagen) : '../public/img/default-50x50.gif')."' height='50px' width='50px'>",
-                "9" => htmlspecialchars($reg->descripcion),
+                "9" => htmlspecialchars($reg->descripcion ?? ''),
                 "10" => ($reg->estado) ? '<span class="label bg-green">Activado</span>' : '<span class="label bg-red">Desactivado</span>'
             );
         }

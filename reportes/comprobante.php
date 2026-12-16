@@ -50,3 +50,8 @@ function importeComprobante($valor): string
 {
     return PRO_MONEDA . ' ' . number_format((float) $valor, 2, '.', ',');
 }
+
+function cantidadComprobante(array $detalle): string
+{
+    return Presentacion::cantidad($detalle['presentacion'], (int) $detalle['cantidad'], (int) $detalle['equivalencia']);
+}

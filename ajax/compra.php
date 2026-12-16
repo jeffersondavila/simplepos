@@ -20,7 +20,9 @@ try {
                 $_POST['idsucursal'] ?? null,
                 $_POST['idproducto'] ?? [],
                 $_POST['cantidad'] ?? [],
-                $_POST['precio_esperado'] ?? $_POST['precio_compra'] ?? null
+                $_POST['precio_esperado'] ?? $_POST['precio_compra'] ?? null,
+                $_POST['presentacion'] ?? null,
+                $_POST['equivalencia_esperada'] ?? null
             );
             echo 'Compra registrada correctamente';
             break;
@@ -49,12 +51,13 @@ try {
             }
             $detalle = $compra->listarDetalle($id);
             echo '<thead style="background-color:#A9D0F5"><tr><th>Opciones</th><th>Producto</th>
-                    <th>Cantidad</th><th>Precio compra</th><th>Subtotal</th></tr></thead><tbody>';
+                    <th>Presentación</th><th>Cantidad</th><th>Costo por presentación</th><th>Subtotal</th></tr></thead><tbody>';
             while ($fila = $detalle->fetch_object()) {
-                echo '<tr><td></td><td>' . htmlspecialchars($fila->nombre) . '</td><td>' . htmlspecialchars($fila->cantidad) .
+                echo '<tr><td></td><td>' . htmlspecialchars($fila->nombre) . '</td><td>' .
+                    htmlspecialchars(Presentacion::etiqueta($fila->presentacion, (int) $fila->equivalencia)) . '</td><td>' . htmlspecialchars($fila->cantidad) .
                     '</td><td>' . htmlspecialchars($fila->preciocompra) . '</td><td>' . htmlspecialchars($fila->subtotal) . '</td></tr>';
             }
-            echo '</tbody><tfoot><tr><th colspan="4">TOTAL REGISTRADO</th><th>' .
+            echo '</tbody><tfoot><tr><th colspan="5">TOTAL REGISTRADO</th><th>' .
                 htmlspecialchars(PRO_MONEDA . ' ' . $registro['total']) . '</th></tr></tfoot>';
             break;
 
@@ -93,11 +96,9 @@ try {
             $registros = (new Producto())->listarActivos($sucursal);
             $data = [];
             while ($fila = $registros->fetch_object()) {
-                $nombre = htmlspecialchars(json_encode($fila->nombre, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8');
                 $imagen = $fila->imagen ? '../files/productos/' . rawurlencode($fila->imagen) : '../public/img/default-50x50.gif';
                 $data[] = [
-                    '<button type="button" class="btn btn-warning" aria-label="Agregar producto" onclick="agregarDetalle(' . (int) $fila->idproducto .
-                        ',' . $nombre . ',' . $fila->preciocompra . ')"><span class="fa fa-plus"></span></button>',
+                    botonesPresentacionArticulo($fila, 'preciocompra', false),
                     htmlspecialchars($fila->nombre), htmlspecialchars($fila->codigo), $fila->stock,
                     '<img src="' . $imagen . '" height="50" width="50" alt="">',
                 ];

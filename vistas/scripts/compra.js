@@ -4,7 +4,7 @@ let guardando = false;
 let totalCompra = 0;
 const plantillaCompra = $('#detalles').html();
 const lectorQr = crearLectorQr('compra', '#idsucursal', producto =>
-    agregarUnidadProducto(producto.idproducto, producto.nombre, producto.precio));
+    agregarPresentacion(producto));
 
 $(document).on('hidden.bs.modal', '.modal', function () {
     // Corregir el problema de desplazamiento
@@ -326,30 +326,15 @@ function cambiarEstado(idcompra, accion, confirmacion) {
     });
 }
 
-function agregarDetalle(id, producto, precio) {
-    operaciones.agregarDesdeCatalogo(() => agregarUnidadProducto(id, producto, precio));
+function agregarDetalle(producto) {
+    operaciones.agregarDesdeCatalogo(() => agregarPresentacion(producto));
 }
 
-function agregarUnidadProducto(id, producto, precio) {
-    const existente = $('#producto-' + id);
-    if (existente.length) {
-        return operaciones.incrementarCantidad(existente.find('[name="cantidad[]"]'), 'Se alcanzó la cantidad máxima de este artículo.');
-    }
-
-    const fila = $('<tr>').addClass('filas').attr('id', 'producto-' + id);
-    const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
-    quitar.on('click', function () {
-        fila.remove();
-        actualizarTotales();
-    });
-    $('<td>').append(quitar).appendTo(fila);
-    $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
-    $('<td>').append(operaciones.cantidadArticulo(producto)).appendTo(fila);
-    $('<td>').append(operaciones.precioCatalogo(precio, 'Precio de compra de ' + producto)).appendTo(fila);
-    $('<td>').addClass('subtotal').appendTo(fila);
-    fila.appendTo('#detalles tbody');
-    actualizarTotales();
-    return 1;
+function agregarPresentacion(producto) {
+    return operaciones.agregarRenglonArticulo(producto, (fila, nombre, precio) => {
+        $('<td>').append(operaciones.precioCatalogo(precio, 'Precio de compra de ' + nombre)).appendTo(fila);
+        $('<td>').addClass('subtotal').appendTo(fila);
+    }, actualizarTotales);
 }
 
 function actualizarTotales() {
@@ -358,10 +343,10 @@ function actualizarTotales() {
     let valido = true;
     filas.each(function () {
         const fila = $(this);
-        const unidades = Number(fila.find('[name="cantidad[]"]').val());
+        const cantidad = Number(fila.find('[name="cantidad[]"]').val());
         const precio = operaciones.centavos(fila.find('[name="precio_esperado[]"]').val());
-        const subtotal = unidades * precio;
-        const lineaValida = Number.isInteger(unidades) && unidades > 0 && unidades <= 2147483647 &&
+        const subtotal = cantidad * precio;
+        const lineaValida = operaciones.unidadesRenglon(fila) <= 2147483647 &&
             Number.isSafeInteger(subtotal) && subtotal <= operaciones.maxCentavos;
         fila.find('.subtotal').text(lineaValida ? operaciones.importe(subtotal) : '—');
         valido = valido && lineaValida;

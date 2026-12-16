@@ -155,6 +155,7 @@ Durante una ventana sin operaciones y con una copia de la base, configure `.env`
 php migraciones/001_integridad_operativa.php
 php migraciones/002_historial_precios.php
 php migraciones/003_catalogo_metodos_pago.php
+php migraciones/004_presentaciones_articulo.php
 ```
 
 La migración `001` agrega las sucursales a compras, ventas y traspasos y corrige las asignaciones si detecta el catálogo de permisos de la demostración anterior. Los usuarios deben volver a iniciar sesión para cargar sus permisos actuales.
@@ -166,6 +167,8 @@ En una operación nueva, ventas y compras se registran en una sola sucursal. Los
 La migración `002` agrega **Historial de precios** al listado de artículos. Desde el primer cambio, la bitácora guarda los precios de compra y venta anteriores y nuevos, la fecha, la sucursal y el usuario. Las compras, ventas y recibos históricos conservan los importes registrados en sus renglones. El reporte de inventario muestra precios vigentes.
 
 La migración `003` deja el catálogo con `idmetodopago`, `nombre` y `activo`. Las ventas de un solo método y cada cobro se vinculan al catálogo por el identificador numérico. Para las ventas históricas sin detalle se vinculan los métodos reconocidos y se conserva la descripción original.
+
+La migración `004` habilita la configuración de Caja en la ficha del artículo. Los renglones existentes quedan como Unidad con equivalencia 1. El stock sigue en unidades y las compras, ventas y solicitudes de traspaso conservan la equivalencia aplicada al registrarse. El QR del artículo agrega una Unidad por lectura.
 
 ---
 

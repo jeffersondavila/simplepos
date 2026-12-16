@@ -81,7 +81,7 @@ class Consultas
         p.imagen,
         p.codigo,
         p.precioventa as precio_actual,
-        SUM(d.cantidad) AS total_unidades,
+        SUM(d.cantidad * d.equivalencia) AS total_unidades,
         SUM(d.cantidad * d.precioventa) AS venta_bruta,
         COUNT(DISTINCT v.idventa) AS num_ventas
         FROM detalleventa d 

@@ -36,7 +36,7 @@
 <!-- Other Libraries -->
 <script src="../public/js/bootbox.min.js"></script>
 <script src="../public/js/bootstrap-select.min.js"></script>
-<script src="scripts/operaciones.js"></script>
+<script src="scripts/operaciones.js?v=<?= hash_file('sha256', __DIR__ . '/scripts/operaciones.js') ?>"></script>
 </body>
 
 </html>

@@ -7,7 +7,7 @@ let idEfectivo = '';
 const nombresMetodo = {};
 const plantillaVenta = $('#detalles').html();
 const lectorQr = crearLectorQr('venta', '#idsucursal', producto =>
-    agregarUnidadProducto(producto.idproducto, producto.nombre, producto.precio, producto.stock));
+    agregarPresentacion(producto));
 
 function init() {
     mostrarform(false);
@@ -115,13 +115,13 @@ function actualizarTotales() {
     let valido = true;
     filas.each(function () {
         const fila = $(this);
-        const unidades = Number(fila.find('[name="cantidad[]"]').val());
+        const cantidad = Number(fila.find('[name="cantidad[]"]').val());
         const maximo = Number(fila.find('[name="cantidad[]"]').attr('max'));
         const precio = operaciones.centavos(fila.find('[name="precio_esperado[]"]').val());
         const descuento = operaciones.centavos(fila.find('[name="descuento[]"]').val());
-        const importeBruto = unidades * precio;
-        const importeNeto = unidades * (precio - descuento);
-        const lineaValida = Number.isInteger(unidades) && unidades > 0 && unidades <= maximo &&
+        const importeBruto = cantidad * precio;
+        const importeNeto = cantidad * (precio - descuento);
+        const lineaValida = Number.isInteger(cantidad) && cantidad > 0 && cantidad <= maximo &&
             Number.isSafeInteger(importeBruto) && importeBruto <= operaciones.maxCentavos &&
             Number.isInteger(descuento) && descuento <= precio;
         fila.find('.subtotal').text(lineaValida ? operaciones.importe(importeNeto) : '—');
@@ -129,7 +129,7 @@ function actualizarTotales() {
         bruto += importeBruto;
         neto += importeNeto;
     });
-    totalVenta = valido && bruto <= operaciones.maxCentavos ? neto : null;
+    totalVenta = valido && bruto <= operaciones.maxCentavos && operaciones.existenciasSuficientes(filas) ? neto : null;
     $('#total').text(totalVenta === null ? '—' : operaciones.importe(totalVenta));
     $('#idsucursal').prop('disabled', filas.length > 0).selectpicker('refresh');
     operaciones.actualizarAccionesArticulos($('#idsucursal').val(), guardando);
@@ -156,7 +156,7 @@ function calcularPago() {
     let mensaje = '';
     let valido = false;
     if (totalVenta === null) {
-        mensaje = 'Revise las cantidades, precios y descuentos.';
+        mensaje = 'Revise las existencias, cantidades, precios y descuentos.';
     } else if (totalVenta > 0 && metodos.length > 0) {
         const pendiente = totalVenta - totalElectronico;
         if (!importesValidos) {
@@ -468,33 +468,16 @@ function anular(idventa) {
     });
 }
 
-function agregarDetalle(id, producto, precio, stock) {
-    operaciones.agregarDesdeCatalogo(() => agregarUnidadProducto(id, producto, precio, stock));
+function agregarDetalle(producto) {
+    operaciones.agregarDesdeCatalogo(() => agregarPresentacion(producto));
 }
 
-function agregarUnidadProducto(id, producto, precio, stock) {
-    const mensajeStock = 'No hay más unidades disponibles de ' + producto + '.';
-    const existente = $('#producto-' + id);
-    if (existente.length) {
-        return operaciones.incrementarCantidad(existente.find('[name="cantidad[]"]'), mensajeStock, stock);
-    }
-    if (stock < 1) throw new Error(mensajeStock);
-
-    const fila = $('<tr>').addClass('filas').attr('id', 'producto-' + id);
-    const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
-    quitar.on('click', function () {
-        fila.remove();
-        actualizarTotales();
-    });
-    $('<td>').append(quitar).appendTo(fila);
-    $('<td>').text(producto).append($('<input type="hidden" name="idproducto[]">').val(id)).appendTo(fila);
-    $('<td>').append(operaciones.cantidadArticulo(producto, stock)).appendTo(fila);
-    $('<td>').append(operaciones.precioCatalogo(precio, 'Precio de venta de ' + producto)).appendTo(fila);
-    $('<td>').append($('<input type="number" name="descuento[]" min="0" step="0.01" required>').val(0)).appendTo(fila);
-    $('<td>').addClass('subtotal').appendTo(fila);
-    fila.appendTo('#detalles tbody');
-    actualizarTotales();
-    return 1;
+function agregarPresentacion(producto) {
+    return operaciones.agregarRenglonArticulo(producto, (fila, nombre, precio) => {
+        $('<td>').append(operaciones.precioCatalogo(precio, 'Precio de venta de ' + nombre)).appendTo(fila);
+        $('<td>').append($('<input type="number" name="descuento[]" min="0" step="0.01" required>').val(0)).appendTo(fila);
+        $('<td>').addClass('subtotal').appendTo(fila);
+    }, actualizarTotales, true);
 }
 
 init();

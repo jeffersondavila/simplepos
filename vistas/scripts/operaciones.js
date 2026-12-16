@@ -91,8 +91,11 @@ const operaciones = {
             this.avisarError(peticion);
             return;
         }
-        Object.entries(respuesta.precios).forEach(([id, precio]) => {
-            $('#producto-' + id).find('[name="precio_esperado[]"]').val(precio);
+        ['Unidad', 'Caja'].forEach(presentacion => {
+            const precios = presentacion === 'Caja' ? respuesta.precios_caja : respuesta.precios;
+            Object.entries(precios || {}).forEach(([id, precio]) => {
+                $('#' + this.idRenglonArticulo(id, presentacion)).find('[name="precio_esperado[]"]').val(precio);
+            });
         });
         this.avisar(respuesta.mensaje);
     },
@@ -120,7 +123,92 @@ const operaciones = {
 
     cantidadArticulo(nombre, maximo = 2147483647) {
         return $('<input type="number" name="cantidad[]" class="form-control input-sm" inputmode="numeric" min="1" step="1" required>')
-            .css('width', '7em').attr({ max: maximo, 'aria-label': 'Cantidad de ' + nombre }).val(1);
+            .css('width', '7em').attr({max: maximo, 'aria-label': 'Cantidad de ' + nombre}).val(1);
+    },
+
+    idRenglonArticulo(id, presentacion) {
+        return 'producto-' + id + (presentacion === 'Caja' ? '-caja' : '');
+    },
+
+    etiquetaPresentacion(presentacion, equivalencia) {
+        return presentacion === 'Caja' ? 'Caja de ' + equivalencia : 'Unidad';
+    },
+
+    unidadesRenglon(fila) {
+        const cantidad = fila.find('[name="cantidad[]"]')[0].valueAsNumber;
+        if (!Number.isInteger(cantidad) || cantidad < 1) return NaN;
+        return cantidad * Number(fila.find('[name="equivalencia_esperada[]"]').val());
+    },
+
+    existenciasSuficientes(filas) {
+        const acumuladas = new Map();
+        return filas.toArray().every(renglon => {
+            const fila = $(renglon);
+            const id = fila.data('producto');
+            const unidades = this.unidadesRenglon(fila);
+            const total = (acumuladas.get(id) || 0) + unidades;
+            acumuladas.set(id, total);
+            return Number.isInteger(unidades) && unidades > 0 && total <= fila.data('stock');
+        });
+    },
+
+    agregarRenglonArticulo(datos, completarFila, actualizar, limitarStock = false) {
+        const {idproducto, nombre, precio, stock, presentacion = 'Unidad'} = datos;
+        const equivalencia = Number(datos.equivalencia ?? 1);
+        const id = this.idRenglonArticulo(idproducto, presentacion);
+        const filas = $('#detalles tbody');
+        const existentes = filas.find('tr[data-producto="' + idproducto + '"]');
+        const existente = existentes.filter('#' + id);
+        const maximo = Math.floor(2147483647 / equivalencia);
+        let disponible = maximo;
+        const mensajeLimite = limitarStock ? 'No hay suficientes unidades disponibles de ' + nombre + '.' :
+            'Se alcanzó la cantidad máxima de este artículo.';
+
+        if (existente.length && Number(existente.find('[name="equivalencia_esperada[]"]').val()) !== equivalencia) {
+            throw new Error('Cambió la equivalencia de Caja de ' + nombre + '. Quite esa fila y vuelva a agregarla.');
+        }
+        if (limitarStock) {
+            const usadas = existentes.not(existente).toArray().reduce((total, fila) => total + this.unidadesRenglon($(fila)), 0);
+            disponible = Math.min(maximo, Math.floor((Number(stock) - usadas) / equivalencia));
+            existentes.data('stock', Number(stock)).find('.stock-actual').text(stock);
+        }
+        if (existente.length) {
+            const campo = existente.find('[name="cantidad[]"]');
+            const cantidad = campo[0].valueAsNumber;
+            if (!Number.isInteger(cantidad) || cantidad < 1) {
+                throw new Error('Corrija la cantidad de la fila antes de aumentarla.');
+            }
+            if (!(cantidad < disponible)) {
+                actualizar();
+                throw new Error(mensajeLimite);
+            }
+            campo.val(cantidad + 1);
+            actualizar();
+            return cantidad + 1;
+        }
+        if (!(disponible >= 1)) {
+            actualizar();
+            throw new Error(mensajeLimite);
+        }
+
+        const fila = $('<tr>').addClass('filas').attr({id, 'data-producto': idproducto}).data('stock', Number(stock));
+        const quitar = $('<button type="button" class="btn btn-danger btn-xs" aria-label="Quitar producto">×</button>');
+        quitar.on('click', () => {
+            fila.remove();
+            actualizar();
+        });
+        $('<td>').append(quitar).appendTo(fila);
+        $('<td>').text(nombre).append($('<input type="hidden" name="idproducto[]">').val(idproducto)).appendTo(fila);
+        $('<td>').text(this.etiquetaPresentacion(presentacion, equivalencia)).append(
+            $('<input type="hidden" name="presentacion[]">').val(presentacion),
+            $('<input type="hidden" name="equivalencia_esperada[]">').val(equivalencia)
+        ).appendTo(fila);
+        const nombreCantidad = presentacion === 'Caja' ? 'cajas de ' + nombre : nombre;
+        $('<td>').append(this.cantidadArticulo(nombreCantidad, maximo)).appendTo(fila);
+        completarFila(fila, nombre, precio, stock);
+        fila.appendTo(filas);
+        actualizar();
+        return 1;
     },
 
     precioCatalogo(precio, etiqueta) {
@@ -144,22 +232,6 @@ const operaciones = {
         } catch (error) {
             this.avisar(error.message);
         }
-    },
-
-    incrementarCantidad(campo, mensajeLimite, maximo = Number(campo.attr('max'))) {
-        if (Number(campo.attr('max')) !== maximo) {
-            campo.attr('max', maximo).trigger('input');
-        }
-        const cantidad = campo[0].valueAsNumber;
-        if (!Number.isInteger(cantidad) || cantidad < 1) {
-            throw new Error('Corrige la cantidad de la fila antes de agregar otra unidad.');
-        }
-        if (cantidad >= maximo) {
-            throw new Error(mensajeLimite);
-        }
-        const nueva = cantidad + 1;
-        campo.val(nueva).trigger('input');
-        return nueva;
     },
 
     sucursales() {
