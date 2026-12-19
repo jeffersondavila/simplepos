@@ -109,7 +109,7 @@ class Consultas
             p.precioventa,
             c.nombre as categoria,
             CONCAT(e.nombre, ' / ', s.nombre) AS ubicacion,
-            (SELECT COUNT(*) FROM detalleventa dv 
+            (SELECT COUNT(DISTINCT v.idventa) FROM detalleventa dv
              INNER JOIN venta v ON dv.idventa = v.idventa
              WHERE dv.idproducto = p.idproducto AND v.estado = 1) as num_ventas
             FROM producto p 
