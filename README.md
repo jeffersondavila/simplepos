@@ -90,7 +90,7 @@ Comprobante generado automáticamente al cerrar una venta, listo para imprimir o
 
 Clona el repositorio o copia sus archivos a `/opt/lampp/htdocs/punto-de-venta`.
 
-**2. Importar la estructura y los catálogos básicos**
+**2. Importar la estructura**
 
 ```bash
 mysql -u root -p < simplepos.sql
@@ -124,6 +124,7 @@ php scripts/crear-admin.php MI_CUI_DE_13_DIGITOS
 ```
 
 Si el administrador usa un NIT o un pasaporte, indique `NIT` o `PASAPORTE` como segundo argumento.
+El comando también inicializa los permisos y los métodos de pago de la instalación.
 
 Para una instalación de demostración, importe el seeder en la base recién creada antes de crear usuarios o datos propios.
 

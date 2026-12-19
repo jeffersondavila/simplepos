@@ -4,6 +4,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 require_once __DIR__ . '/../config/Conexion.php';
+require_once __DIR__ . '/../config/permisos.php';
 require_once __DIR__ . '/soporte/metodos_pago.php';
 
 $columnas = [
@@ -19,10 +20,6 @@ $columnas = [
         ADD CONSTRAINT detalletraspaso_destino_fk FOREIGN KEY (idproducto_destino) REFERENCES producto (idproducto)'],
 ];
 
-$permisos = [
-    1 => 'Escritorio', 2 => 'Almacén', 3 => 'Compras', 4 => 'Ventas',
-    5 => 'Acceso', 6 => 'Consulta de compras', 7 => 'Consulta de ventas', 8 => 'Configuración',
-];
 $demoAnterior = [
     1 => 'Empresa', 2 => 'Sucursal', 3 => 'Categoria', 4 => 'Producto', 5 => 'Proveedor', 6 => 'Cliente',
     7 => 'Usuario', 8 => 'Permiso', 9 => 'Compra', 10 => 'Venta', 11 => 'Reporte Compras',
@@ -56,7 +53,7 @@ try {
         throw new RuntimeException('No se pudo crear el historial de ajustes de stock');
     }
 
-    ejecutarTransaccion(function () use ($permisos, $demoAnterior, $moduloPorPermisoAnterior) {
+    ejecutarTransaccion(function () use ($demoAnterior, $moduloPorPermisoAnterior) {
         cargarCatalogoMetodosPago();
 
         $catalogo = ejecutarConsulta('SELECT idpermiso, nombre FROM permiso WHERE idpermiso BETWEEN 1 AND 14 ORDER BY idpermiso');
@@ -69,7 +66,7 @@ try {
             }
             guardarCambio('DELETE FROM rol WHERE idpermiso BETWEEN 1 AND 14');
             guardarCambio('DELETE FROM permiso WHERE idpermiso BETWEEN 9 AND 14');
-            foreach ($permisos as $id => $nombre) {
+            foreach (PERMISOS_DEL_SISTEMA as $id => $nombre) {
                 guardarCambio('UPDATE permiso SET nombre = ? WHERE idpermiso = ?', [$nombre, $id]);
             }
             foreach ($asignaciones as $usuario => $modulos) {
@@ -78,7 +75,7 @@ try {
                 }
             }
         } else {
-            foreach ($permisos as $id => $nombre) {
+            foreach (PERMISOS_DEL_SISTEMA as $id => $nombre) {
                 if (!ejecutarPreparadaFila('SELECT idpermiso FROM permiso WHERE idpermiso = ?', [$id])) {
                     guardarCambio('INSERT INTO permiso (idpermiso, nombre) VALUES (?, ?)', [$id, $nombre]);
                 }

@@ -11,52 +11,44 @@ class Usuario
     //método para insertar registro
     public function insertar($nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento, $direccion, $telefono, $correo, $cargo, $clave, $imagen, $permisos)
     {
-        $sql = "INSERT INTO usuarios (nombre, apellidopaterno, apellidomaterno, tipodocumento, numdocumento, direccion, telefono, correo, cargo, clave, imagen, estado) 
-                VALUES ('$nombre', '$apellidopaterno', '$apellidomaterno', '$tipodocumento', '$numdocumento', '$direccion', '$telefono', '$correo', '$cargo', '$clave', '$imagen', '1')";
-
-        $idusuarionew = ejecutarConsulta_retornarID($sql);
-        $num_elementos = 0;
-        $sw = true;
-
-        while ($num_elementos < count($permisos)) {
-            $sql_detalle = "INSERT INTO rol (idpermiso, idusuario) VALUES('$permisos[$num_elementos]', '$idusuarionew')";
-            ejecutarConsulta($sql_detalle) or $sw = false;
-            $num_elementos++;
-        }
-        return $sw;
+        $datos = [$nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento,
+            $direccion, $telefono, $correo, $cargo, $clave, $imagen ?? ''];
+        return ejecutarTransaccion(function () use ($datos, $permisos) {
+            $idusuario = insertarYObtenerId('INSERT INTO usuarios (nombre, apellidopaterno, apellidomaterno, tipodocumento,
+                numdocumento, direccion, telefono, correo, cargo, clave, imagen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', $datos);
+            $this->asignarPermisos($idusuario, $permisos);
+            return true;
+        });
     }
 
     //método para editar registro
     public function editar($idusuario, $nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento, $direccion, $telefono, $correo, $cargo, $clave, $imagen, $permisos)
     {
-        $sql = "UPDATE usuarios SET 
-                nombre = '$nombre',
-                apellidopaterno = '$apellidopaterno',
-                apellidomaterno = '$apellidomaterno',
-                tipodocumento = '$tipodocumento',
-                numdocumento = '$numdocumento',
-                direccion = '$direccion',
-                telefono = '$telefono',
-                correo = '$correo',
-                cargo = '$cargo',
-                clave = '$clave',
-                imagen = '$imagen' 
-                WHERE idusuario = '$idusuario'";
+        $datos = [$nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento,
+            $direccion, $telefono, $correo, $cargo, $clave, $imagen, $idusuario];
+        return ejecutarTransaccion(function () use ($idusuario, $datos, $permisos) {
+            guardarCambio('UPDATE usuarios SET nombre = ?, apellidopaterno = ?, apellidomaterno = ?, tipodocumento = ?,
+                numdocumento = ?, direccion = ?, telefono = ?, correo = ?, cargo = ?, clave = COALESCE(?, clave),
+                imagen = COALESCE(?, imagen) WHERE idusuario = ?', $datos);
+            guardarCambio('DELETE FROM rol WHERE idusuario = ?', [$idusuario]);
+            $this->asignarPermisos($idusuario, $permisos);
+            return true;
+        });
+    }
 
-        ejecutarConsulta($sql);
-
-        //eliminar permisos asignados para volver a insertarlos
-        $sqldel = "DELETE FROM rol WHERE idusuario = '$idusuario'";
-        ejecutarConsulta($sqldel);
-
-        $num_elementos = 0;
-        $sw = true;
-        while ($num_elementos < count($permisos)) {
-            $sql_detalle = "INSERT INTO rol (idpermiso, idusuario) VALUES('$permisos[$num_elementos]', '$idusuario')";
-            ejecutarConsulta($sql_detalle) or $sw = false;
-            $num_elementos++;
+    private function asignarPermisos(int $idusuario, array $permisos): void
+    {
+        $asignados = [];
+        foreach ($permisos as $valor) {
+            $idpermiso = filter_var($valor, FILTER_VALIDATE_INT);
+            if (!$idpermiso || !ejecutarPreparadaFila('SELECT idpermiso FROM permiso WHERE idpermiso = ? AND estado = 1', [$idpermiso])) {
+                throw new DomainException('Seleccione únicamente permisos disponibles.');
+            }
+            $asignados[$idpermiso] = true;
         }
-        return $sw;
+        foreach (array_keys($asignados) as $idpermiso) {
+            guardarCambio('INSERT INTO rol (idpermiso, idusuario) VALUES (?, ?)', [$idpermiso, $idusuario]);
+        }
     }
 
     //método para desactivar usuario

@@ -9,11 +9,9 @@ function init() {
         guardaryeditar(e);
     });
 
-    $("#imagenmuestra").hide();
-
     // Mostramos los permisos
     $.post("../ajax/usuario.php?op=permisos&id=", function (r) {
-        $("#permisos").html(r);
+        if (!$("#idusuario").val()) $("#permisos").html(r);
     });
 }
 
@@ -27,9 +25,11 @@ function limpiar() {
     $("#telefono").val("");
     $("#correo").val("");
     $("#cargo").val("");
-    $("#clave").val("");
-    $("#imagenmuestra").attr("src", "");
-    $("#imagenactual").val("");
+    $("#clave").val("").prop("required", true);
+    $("#clave-requerida").show();
+    $("#imagen").val("");
+    $("#imagenmuestra").hide().removeAttr("src");
+    $("#permisos input:checkbox").prop("checked", false);
     $("#idusuario").val("");
 }
 
@@ -50,7 +50,6 @@ function mostrarform(flag) {
 
 // Cancelar form
 function cancelarform() {
-    limpiar();
     mostrarform(false);
 }
 
@@ -208,7 +207,7 @@ function listar() {
 // Función para guardar o editar
 function guardaryeditar(e) {
     e.preventDefault();
-    $("#btnGuardar").prop("disabled", true);
+    $("#btnGuardar, #btnCancelar").prop("disabled", true);
     var formData = new FormData($("#formulario")[0]);
 
     $.ajax({
@@ -224,37 +223,34 @@ function guardaryeditar(e) {
         },
         error: peticion => operaciones.avisarError(peticion),
         complete: function () {
-            $("#btnGuardar").prop("disabled", false);
+            $("#btnGuardar, #btnCancelar").prop("disabled", false);
         }
     });
 }
 
 // Función para mostrar datos del usuario
 function mostrar(idusuario) {
-    $.post("../ajax/usuario.php?op=mostrar", { idusuario: idusuario },
-        function (data, status) {
-            data = JSON.parse(data);
-            mostrarform(true);
+    $.when(
+        $.post("../ajax/usuario.php?op=mostrar", { idusuario }, null, "json"),
+        $.post("../ajax/usuario.php?op=permisos&id=" + idusuario)
+    ).done(function (respuestaUsuario, respuestaPermisos) {
+        const data = respuestaUsuario[0];
+        mostrarform(true);
 
-            $("#nombre").val(data.nombre);
-            $("#apellidopaterno").val(data.apellidopaterno);
-            $("#apellidomaterno").val(data.apellidomaterno);
-            operaciones.cargarDocumento(data.tipodocumento, data.numdocumento);
-            $("#direccion").val(data.direccion);
-            $("#telefono").val(data.telefono);
-            $("#correo").val(data.correo);
-            $("#cargo").val(data.cargo);
-            $("#clave").val("");
-            $("#claveactual").val(data.clave);
-            $("#imagenmuestra").show();
-            $("#imagenmuestra").attr("src", data.imagen ? "../files/usuarios/" + data.imagen : "../public/img/avatar.png");
-            $("#imagenactual").val(data.imagen);
-            $("#idusuario").val(data.idusuario);
-        });
-
-    $.post("../ajax/usuario.php?op=permisos&id=" + idusuario, function (r) {
-        $("#permisos").html(r);
-    });
+        $("#nombre").val(data.nombre);
+        $("#apellidopaterno").val(data.apellidopaterno);
+        $("#apellidomaterno").val(data.apellidomaterno);
+        operaciones.cargarDocumento(data.tipodocumento, data.numdocumento);
+        $("#direccion").val(data.direccion);
+        $("#telefono").val(data.telefono);
+        $("#correo").val(data.correo);
+        $("#cargo").val(data.cargo);
+        $("#clave").prop("required", false);
+        $("#clave-requerida").hide();
+        $("#imagenmuestra").attr("src", data.imagen ? "../files/usuarios/" + encodeURIComponent(data.imagen) : "../public/img/avatar.png").show();
+        $("#idusuario").val(data.idusuario);
+        $("#permisos").html(respuestaPermisos[0]);
+    }).fail(peticion => operaciones.avisarError(peticion));
 }
 
 // Función para desactivar

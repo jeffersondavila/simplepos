@@ -32,20 +32,9 @@ class Perfil
         $correo,
         $imagen
     ) {
-        $idusuario = (int) $idusuario;
-        $sql = "UPDATE usuarios SET 
-                nombre = '$nombre',
-                apellidopaterno = '$apellidopaterno',
-                apellidomaterno = '$apellidomaterno',
-                tipodocumento = '$tipodocumento',
-                numdocumento = '$numdocumento',
-                direccion = '$direccion',
-                telefono = '$telefono',
-                correo = '$correo',
-                imagen = '$imagen' 
-                WHERE idusuario = '$idusuario'";
-
-        return ejecutarConsulta($sql);
+        return ejecutarPreparada('UPDATE usuarios SET nombre = ?, apellidopaterno = ?, apellidomaterno = ?, tipodocumento = ?,
+            numdocumento = ?, direccion = ?, telefono = ?, correo = ?, imagen = COALESCE(?, imagen) WHERE idusuario = ?',
+            [$nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento, $direccion, $telefono, $correo, $imagen, (int) $idusuario]);
     }
 
     // Método para cambiar la contraseña

@@ -14,22 +14,25 @@ function init() {
         cambiarClave(e);
     });
 
-    // Mostrar imagen al seleccionarla
-    $("#imagen").change(function () {
-        var imagen = this.files[0];
-        var imagenType = imagen.type;
-        var match = ["image/jpeg", "image/png", "image/jpg"];
-
-        if (!(imagenType == match[0] || imagenType == match[1] || imagenType == match[2])) {
-            $("#imagen").val("");
-            bootbox.alert("Por favor, selecciona un archivo de imagen válido (JPEG/JPG/PNG)");
-        } else {
-            var reader = new FileReader();
-            reader.onload = function (e) {
-                $("#imagenmuestra").attr("src", e.target.result);
-            }
-            reader.readAsDataURL(imagen);
+    const vistaFoto = $("#imagenmuestra");
+    const fotoGuardada = vistaFoto.attr("src");
+    $("#imagen").on("change", function () {
+        const imagen = this.files[0];
+        if (!imagen) {
+            vistaFoto.attr("src", fotoGuardada);
+            return;
         }
+        if (!["image/jpeg", "image/png", "image/jpg"].includes(imagen.type)) {
+            this.value = "";
+            vistaFoto.attr("src", fotoGuardada);
+            bootbox.alert("Por favor, selecciona un archivo de imagen válido (JPEG/JPG/PNG)");
+            return;
+        }
+        const lector = new FileReader();
+        lector.onload = () => {
+            if (this.files[0] === imagen) vistaFoto.attr("src", lector.result);
+        };
+        lector.readAsDataURL(imagen);
     });
 
     // Validación de contraseñas
@@ -58,7 +61,6 @@ function obtenerPerfil() {
         $("#direccion").val(data.direccion);
         $("#telefono").val(data.telefono);
         $("#correo").val(data.correo);
-        $("#imagenactual").val(data.imagen);
     });
 }
 

@@ -22,16 +22,19 @@ if ($clave === '') {
 }
 
 require_once __DIR__ . '/../config/Conexion.php';
+require_once __DIR__ . '/../config/permisos.php';
+require_once __DIR__ . '/../migraciones/soporte/metodos_pago.php';
 try {
     ejecutarTransaccion(function () use ($tipo, $documento, $clave) {
-        ejecutarPreparadaFila('SELECT idpermiso FROM permiso WHERE idpermiso = 1 FOR UPDATE');
-        if (ejecutarPreparadaFila('SELECT idusuario FROM usuarios LIMIT 1')) {
+        // El primer permiso serializa los intentos concurrentes de instalación.
+        foreach (PERMISOS_DEL_SISTEMA as $id => $nombre) {
+            guardarCambio('INSERT INTO permiso (idpermiso, nombre) VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE idpermiso = permiso.idpermiso', [$id, $nombre]);
+        }
+        if (ejecutarPreparadaFila('SELECT idusuario FROM usuarios LIMIT 1 FOR UPDATE')) {
             throw new DomainException('La base ya tiene usuarios. Use el módulo de acceso para administrarlos.');
         }
-        $catalogo = ejecutarPreparadaFila('SELECT COUNT(*) AS total FROM permiso WHERE idpermiso BETWEEN 1 AND 8');
-        if ((int) $catalogo['total'] !== 8) {
-            throw new DomainException('Importe el esquema o ejecute la migración antes de crear el usuario.');
-        }
+        cargarCatalogoMetodosPago();
 
         $id = insertarYObtenerId("INSERT INTO usuarios (nombre, apellidopaterno, tipodocumento, numdocumento, cargo, clave)
             VALUES ('Administrador', '', ?, ?, 'Administrador', ?)", [$tipo, $documento, password_hash($clave, PASSWORD_DEFAULT)]);

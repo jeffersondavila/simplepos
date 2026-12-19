@@ -79,15 +79,13 @@ if (!isset($_SESSION['nombre'])) {
                       <input class="form-control" type="text" name="cargo" id="cargo" maxlength="50" placeholder="Cargo">
                     </div>
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
-                      <label for="clave">Clave <span class="text-danger">(*)</span></label>
-                      <input class="form-control" type="password" name="clave" id="clave" maxlength="64" placeholder="Clave">
-                      <input type="hidden" name="claveactual" id="claveactual">
+                      <label for="clave">Clave <span class="text-danger" id="clave-requerida">(*)</span></label>
+                      <input class="form-control" type="password" name="clave" id="clave" maxlength="64" placeholder="Clave" required>
                     </div>
                     <div class="form-group col-lg-6 col-md-6 col-xs-12">
                       <label for="imagen">Imagen</label>
-                      <input class="form-control" type="file" name="imagen" id="imagen">
-                      <input type="hidden" name="imagenactual" id="imagenactual">
-                      <img src="" alt="" width="150px" height="120px" id="imagenmuestra" style="display: none; margin-top: 10px;">
+                      <input class="form-control" type="file" name="imagen" id="imagen" accept="image/jpeg,image/png">
+                      <img alt="Foto del usuario" width="150px" height="120px" id="imagenmuestra" style="display: none; margin-top: 10px;">
                     </div>
                     <div class="form-group col-lg-12 col-md-12 col-xs-12">
                       <label>Permisos</label>

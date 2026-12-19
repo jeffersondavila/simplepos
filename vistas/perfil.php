@@ -25,9 +25,9 @@ if (!isset($_SESSION['nombre'])) {
                                 <div class="col-md-4">
                                     <div class="box box-primary">
                                         <div class="box-body box-profile">
-                                            <img class="profile-user-img img-responsive" id="imagenmuestra" src="<?php echo !empty($_SESSION['imagen']) ? '../files/usuarios/'.$_SESSION['imagen'] : '../public/img/avatar.png'; ?>" alt="Foto de perfil">
-                                            <h3 class="profile-username text-center"><?php echo $_SESSION['nombre'] . ' ' . $_SESSION['apellidopaterno'] . ' ' . $_SESSION['apellidomaterno']; ?></h3>
-                                            <p class="text-muted text-center"><?php echo $_SESSION['cargo']; ?></p>
+                                            <img class="profile-user-img img-responsive" id="imagenmuestra" src="<?= htmlspecialchars($usuarioImagen, ENT_QUOTES, 'UTF-8') ?>" alt="Foto de perfil">
+                                            <h3 class="profile-username text-center"><?= trim("$usuarioNombre $usuarioApellidoPaterno $usuarioApellidoMaterno") ?></h3>
+                                            <p class="text-muted text-center"><?= $usuarioCargo ?></p>
                                         </div>
                                     </div>
                                 </div>
@@ -70,8 +70,7 @@ if (!isset($_SESSION['nombre'])) {
                                                 </div>
                                                 <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                                     <label for="imagen">Imagen</label>
-                                                    <input class="form-control" type="file" name="imagen" id="imagen">
-                                                    <input type="hidden" name="imagenactual" id="imagenactual">
+                                                    <input class="form-control" type="file" name="imagen" id="imagen" accept="image/jpeg,image/png">
                                                 </div>
                                                 <div class="form-group col-lg-12 col-md-12 col-sm-12 col-xs-12">
                                                     <button class="btn btn-success" type="submit" id="btnGuardar"><i class="fa fa-save" style="margin-right: 5px;"></i> Actualizar</button>

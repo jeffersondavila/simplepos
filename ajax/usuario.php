@@ -1,6 +1,7 @@
 <?php
 require_once "../config/auth.php";
 iniciarSesionSegura();
+require_once "../config/operaciones.php";
 require_once "../modelos/Usuario.php";
 
 const PERMISO_ESCRITORIO = 1;
@@ -14,16 +15,7 @@ const PERMISO_CONFIGURACION = 8;
 
 $usuario = new Usuario();
 
-$idusuario = isset($_POST["idusuario"]) ? limpiarCadena($_POST["idusuario"]) : "";
-$nombre = isset($_POST["nombre"]) ? limpiarCadena($_POST["nombre"]) : "";
-$apellidopaterno = isset($_POST["apellidopaterno"]) ? limpiarCadena($_POST["apellidopaterno"]) : "";
-$apellidomaterno = isset($_POST["apellidomaterno"]) ? limpiarCadena($_POST["apellidomaterno"]) : "";
-$direccion = isset($_POST["direccion"]) ? limpiarCadena($_POST["direccion"]) : "";
-$telefono = isset($_POST["telefono"]) ? limpiarCadena($_POST["telefono"]) : "";
-$correo = isset($_POST["correo"]) ? limpiarCadena($_POST["correo"]) : "";
-$cargo = isset($_POST["cargo"]) ? limpiarCadena($_POST["cargo"]) : "";
-$clave = is_string($_POST['clave'] ?? null) ? $_POST['clave'] : '';
-$imagen = isset($_POST["imagen"]) ? limpiarCadena($_POST["imagen"]) : "";
+$idusuario = filter_input(INPUT_POST, 'idusuario', FILTER_VALIDATE_INT) ?: 0;
 
 switch ($_GET["op"]) {
     case 'guardaryeditar':
@@ -31,45 +23,52 @@ switch ($_GET["op"]) {
         requerirPermiso('acceso');
         verificarCsrf();
         require_once "../config/documento.php";
-        $tipo = trim((string) filter_input(INPUT_POST, 'tipodocumento'));
-        $numero = trim((string) filter_input(INPUT_POST, 'numdocumento'));
-        $actual = $idusuario ? $usuario->mostrar($idusuario) : null;
+        require_once "../config/foto_usuario.php";
+        $archivoNuevo = null;
         try {
+            $actual = $idusuario ? $usuario->mostrar($idusuario) : null;
+            if ($idusuario && !$actual) {
+                throw new DomainException('El usuario no existe.');
+            }
+            $clave = is_string($_POST['clave'] ?? null) ? $_POST['clave'] : '';
+            if (!$idusuario && $clave === '') {
+                throw new DomainException('Ingrese una contraseña para el nuevo usuario.');
+            }
+            $permisos = $_POST['permiso'] ?? [];
+            if (!is_array($permisos)) {
+                throw new DomainException('Seleccione únicamente permisos disponibles.');
+            }
+            $tipo = trim((string) filter_input(INPUT_POST, 'tipodocumento'));
+            $numero = trim((string) filter_input(INPUT_POST, 'numdocumento'));
             $numero = prepararDocumento($tipo, $numero, $actual);
-            if ($numero !== ($actual['numdocumento'] ?? null) && Usuario::documentoEnUso($numero, (int) $idusuario)) {
+            if ($numero !== ($actual['numdocumento'] ?? null) && Usuario::documentoEnUso($numero, $idusuario)) {
                 throw new DomainException('El número de documento ya está registrado para otro usuario.');
             }
-        } catch (DomainException $error) {
-            http_response_code(422);
-            echo $error->getMessage();
-            break;
-        }
-        $tipodocumento = limpiarCadena($tipo);
-        $numdocumento = limpiarCadena($numero);
-        if (!file_exists($_FILES['imagen']['tmp_name']) || !is_uploaded_file($_FILES['imagen']['tmp_name'])) {
-            $imagen = limpiarCadena($_POST["imagenactual"]);
-        } else {
-            $tipos_permitidos = ["image/jpeg" => "jpg", "image/png" => "png"];
-            $info = getimagesize($_FILES["imagen"]["tmp_name"]);
-            if ($info !== false && isset($tipos_permitidos[$info['mime']])) {
-                $imagen = round(microtime(true)) . '.' . $tipos_permitidos[$info['mime']];
-                move_uploaded_file($_FILES["imagen"]["tmp_name"], "../files/usuarios/" . $imagen);
+            $clavehash = $clave === '' ? null : hashPassword($clave);
+            $archivoNuevo = recibirFotoUsuario($_FILES['imagen'] ?? null);
+            $datos = [
+                trim((string) filter_input(INPUT_POST, 'nombre')),
+                trim((string) filter_input(INPUT_POST, 'apellidopaterno')),
+                trim((string) filter_input(INPUT_POST, 'apellidomaterno')),
+                $tipo, $numero,
+                trim((string) filter_input(INPUT_POST, 'direccion')),
+                trim((string) filter_input(INPUT_POST, 'telefono')),
+                trim((string) filter_input(INPUT_POST, 'correo')),
+                trim((string) filter_input(INPUT_POST, 'cargo')),
+                $clavehash, $archivoNuevo === null ? null : basename($archivoNuevo), $permisos,
+            ];
+            if ($idusuario) {
+                $usuario->editar($idusuario, ...$datos);
+                echo "Usuario actualizado correctamente";
+            } else {
+                $usuario->insertar(...$datos);
+                echo "Usuario registrado correctamente";
             }
-        }
-
-        // Hash de contraseña con password_hash (bcrypt/argon2)
-        $clavehash = hashPassword($clave);
-        $permisos = $_POST['permiso'] ?? [];
-        if (empty($idusuario)) {
-            $rspta = $usuario->insertar($nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento, $direccion, $telefono, $correo, $cargo, $clavehash, $imagen, $permisos);
-            echo $rspta ? "Usuario registrado correctamente" : "No se pudo registrar el usuario";
-        } else {
-            // Si no se cambió la contraseña, se conserva el hash actual sin re-leerlo del cliente
-            if (empty($clave)) {
-                $clavehash = $actual['clave'];
+        } catch (Throwable $error) {
+            if ($archivoNuevo && is_file($archivoNuevo)) {
+                unlink($archivoNuevo);
             }
-            $rspta = $usuario->editar($idusuario, $nombre, $apellidopaterno, $apellidomaterno, $tipodocumento, $numdocumento, $direccion, $telefono, $correo, $cargo, $clavehash, $imagen, $permisos);
-            echo $rspta ? "Usuario actualizado correctamente" : "No se pudo actualizar el usuario";
+            responderErrorOperacion($error);
         }
         break;
 
@@ -110,9 +109,9 @@ switch ($_GET["op"]) {
                 "1" => htmlspecialchars($reg->nombre . ' ' . $reg->apellidopaterno . ' ' . $reg->apellidomaterno),
                 "2" => htmlspecialchars($reg->tipodocumento),
                 "3" => htmlspecialchars($reg->numdocumento),
-                "4" => htmlspecialchars($reg->telefono),
-                "5" => htmlspecialchars($reg->correo),
-                "6" => htmlspecialchars($reg->cargo),
+                "4" => htmlspecialchars($reg->telefono ?? ''),
+                "5" => htmlspecialchars($reg->correo ?? ''),
+                "6" => htmlspecialchars($reg->cargo ?? ''),
                 "7" => "<img src='".(!empty($reg->imagen) ? '../files/usuarios/'.htmlspecialchars($reg->imagen) : '../public/img/avatar.png')."' height='50px' width='50px'>",
                 "8" => ($reg->estado) ? '<span class="label bg-green">Activado</span>' : '<span class="label bg-red">Desactivado</span>'
             );
@@ -143,6 +142,9 @@ switch ($_GET["op"]) {
         }
 
         while ($reg = $rspta->fetch_object()) {
+            if ((int) $reg->estado !== 1) {
+                continue;
+            }
             $sw = in_array($reg->idpermiso, $valores) ? 'checked' : '';
             echo '<li><input type="checkbox" ' . $sw . ' name="permiso[]" value="' . $reg->idpermiso . '">' . htmlspecialchars($reg->nombre) . '</li>';
         }
