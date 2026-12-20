@@ -30,6 +30,7 @@ try {
     ];
     if ($operacion === 'venta') {
         $datos['precio'] = $producto['precioventa'];
+        $datos['presentaciones'] = presentacionesArticulo((object) $producto, 'precioventa');
     } elseif ($operacion === 'compra') {
         $datos['precio'] = $producto['preciocompra'];
     }

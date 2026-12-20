@@ -27,26 +27,40 @@ function responderErrorOperacion(Throwable $error): void
     echo 'No se pudo completar la operación.';
 }
 
+function presentacionesArticulo(object $articulo, ?string $campoPrecio): array
+{
+    $equivalencias = [Presentacion::UNIDAD => 1];
+    if ((int) $articulo->cajahabilitada && (int) $articulo->unidadesporcaja > 0) {
+        $equivalencias[Presentacion::CAJA] = (int) $articulo->unidadesporcaja;
+    }
+    $presentaciones = [];
+    foreach ($equivalencias as $presentacion => $equivalencia) {
+        $datos = ['equivalencia' => $equivalencia];
+        if ($campoPrecio !== null) {
+            $campo = $presentacion === Presentacion::CAJA ? $campoPrecio . 'caja' : $campoPrecio;
+            $datos['precio'] = $articulo->$campo;
+        }
+        $presentaciones[$presentacion] = $datos;
+    }
+    return $presentaciones;
+}
+
 function botonesPresentacionArticulo(object $articulo, ?string $campoPrecio, bool $limitarStock): string
 {
-    $presentaciones = [Presentacion::UNIDAD => 1];
-    if ((int) $articulo->cajahabilitada && (int) $articulo->unidadesporcaja > 0) {
-        $presentaciones[Presentacion::CAJA] = (int) $articulo->unidadesporcaja;
-    }
+    $presentaciones = presentacionesArticulo($articulo, $campoPrecio);
     $botones = [];
-    foreach ($presentaciones as $presentacion => $equivalencia) {
+    foreach ($presentaciones as $presentacion => $detalle) {
         $datos = [
             'idproducto' => (int) $articulo->idproducto,
             'nombre' => $articulo->nombre,
             'stock' => (int) $articulo->stock,
             'presentacion' => $presentacion,
-            'equivalencia' => $equivalencia,
-        ];
-        if ($campoPrecio !== null) {
-            $campo = $presentacion === Presentacion::CAJA ? $campoPrecio . 'caja' : $campoPrecio;
-            $datos['precio'] = $articulo->$campo;
+        ] + $detalle;
+        if ($campoPrecio === 'precioventa') {
+            $datos['presentaciones'] = $presentaciones;
         }
         $argumento = htmlspecialchars(json_encode($datos, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');
+        $equivalencia = $detalle['equivalencia'];
         $etiqueta = Presentacion::etiqueta($presentacion, $equivalencia);
         $accesible = count($presentaciones) === 1 ? 'Agregar producto' : 'Agregar ' . $etiqueta;
         $deshabilitado = $limitarStock && $articulo->stock < $equivalencia ? ' disabled' : '';
