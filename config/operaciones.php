@@ -56,7 +56,7 @@ function botonesPresentacionArticulo(object $articulo, ?string $campoPrecio, boo
             'stock' => (int) $articulo->stock,
             'presentacion' => $presentacion,
         ] + $detalle;
-        if ($campoPrecio === 'precioventa') {
+        if ($campoPrecio !== null) {
             $datos['presentaciones'] = $presentaciones;
         }
         $argumento = htmlspecialchars(json_encode($datos, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');

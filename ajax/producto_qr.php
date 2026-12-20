@@ -33,6 +33,7 @@ try {
         $datos['presentaciones'] = presentacionesArticulo((object) $producto, 'precioventa');
     } elseif ($operacion === 'compra') {
         $datos['precio'] = $producto['preciocompra'];
+        $datos['presentaciones'] = presentacionesArticulo((object) $producto, 'preciocompra');
     }
 
     header('Content-Type: application/json; charset=UTF-8');
