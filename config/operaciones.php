@@ -55,10 +55,8 @@ function botonesPresentacionArticulo(object $articulo, ?string $campoPrecio, boo
             'nombre' => $articulo->nombre,
             'stock' => (int) $articulo->stock,
             'presentacion' => $presentacion,
+            'presentaciones' => $presentaciones,
         ] + $detalle;
-        if ($campoPrecio !== null) {
-            $datos['presentaciones'] = $presentaciones;
-        }
         $argumento = htmlspecialchars(json_encode($datos, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');
         $equivalencia = $detalle['equivalencia'];
         $etiqueta = Presentacion::etiqueta($presentacion, $equivalencia);

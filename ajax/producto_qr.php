@@ -28,12 +28,10 @@ try {
         'nombre' => $producto['nombre'],
         'stock' => (int) $producto['stock'],
     ];
-    if ($operacion === 'venta') {
-        $datos['precio'] = $producto['precioventa'];
-        $datos['presentaciones'] = presentacionesArticulo((object) $producto, 'precioventa');
-    } elseif ($operacion === 'compra') {
-        $datos['precio'] = $producto['preciocompra'];
-        $datos['presentaciones'] = presentacionesArticulo((object) $producto, 'preciocompra');
+    $campoPrecio = ['venta' => 'precioventa', 'compra' => 'preciocompra'][$operacion] ?? null;
+    $datos['presentaciones'] = presentacionesArticulo((object) $producto, $campoPrecio);
+    if ($campoPrecio !== null) {
+        $datos['precio'] = $producto[$campoPrecio];
     }
 
     header('Content-Type: application/json; charset=UTF-8');

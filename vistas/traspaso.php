@@ -79,6 +79,7 @@ if (!isset($_SESSION["nombre"])) {
                                                 <th>Producto</th>
                                                 <th>Presentación</th>
                                                 <th>Cantidad a Traspasar</th>
+                                                <th>Unidades a trasladar</th>
                                                 <th>Stock actual (unidades)</th>
                                             </thead>
                                             <tbody>

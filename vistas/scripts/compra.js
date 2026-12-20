@@ -2,7 +2,6 @@ let tablaCompras;
 let tablaProductos;
 let guardando = false;
 let totalCompra = 0;
-const maximoUnidades = 2147483647;
 const plantillaCompra = $('#detalles').html();
 const lectorQr = crearLectorQr('compra', '#idsucursal', producto =>
     agregarPresentacion(producto));
@@ -28,7 +27,10 @@ function init() {
     $('#formulario').on('submit', guardarCompra);
     $('#idsucursal').on('change', actualizarTotales);
     $('#detalles').on('input', '.filas [name="cantidad[]"]', actualizarTotales);
-    $('#detalles').on('change', 'select[name="presentacion[]"]', cambiarPresentacion);
+    $('#detalles').on('change', 'select[name="presentacion[]"]', evento =>
+        operaciones.cambiarPresentacion(evento.currentTarget, {
+            actualizar: actualizarTotales, guardando, textoCantidad: 'recibió',
+        }));
     operaciones.prepararCatalogo('#idsucursal', listarProductos);
 
     $.post('../ajax/compra.php?op=selectProveedor').done(function (opciones) {
@@ -246,82 +248,9 @@ function agregarDetalle(producto) {
 
 function agregarPresentacion(producto) {
     return operaciones.agregarRenglonArticulo(producto, (fila, nombre, precio) => {
-        const {presentaciones, presentacion = 'Unidad'} = producto;
-        fila.data({nombre, presentaciones, presentacion});
-        const celda = fila.find('[name="presentacion[]"]').parent();
-        const equivalencia = celda.find('[name="equivalencia_esperada[]"]').detach();
-        const selector = $('<select name="presentacion[]" class="form-control input-sm" required>')
-            .attr('aria-label', 'Presentación de ' + nombre);
-        Object.entries(presentaciones).forEach(([tipo, detalle]) => {
-            selector.append(new Option(operaciones.etiquetaPresentacion(tipo, detalle.equivalencia), tipo));
-        });
-        celda.empty().append(selector.val(presentacion), equivalencia);
         $('<td>').append(operaciones.precioCatalogo(precio, 'Precio de compra de ' + nombre)).appendTo(fila);
         $('<td>').addClass('subtotal').appendTo(fila);
     }, actualizarTotales);
-}
-
-function aplicarPresentacion(fila, presentacion, cantidad) {
-    const {equivalencia, precio} = fila.data('presentaciones')[presentacion];
-    const nombre = fila.data('nombre');
-    const nombreCantidad = presentacion === 'Caja' ? 'cajas de ' + nombre : nombre;
-    fila.data('presentacion', presentacion).attr('id', operaciones.idRenglonArticulo(fila.data('producto'), presentacion));
-    fila.find('[name="presentacion[]"]').val(presentacion);
-    fila.find('[name="equivalencia_esperada[]"]').val(equivalencia);
-    fila.find('[name="cantidad[]"]').val(cantidad).attr({
-        max: Math.floor(maximoUnidades / equivalencia),
-        'aria-label': 'Cantidad de ' + nombreCantidad,
-    });
-    fila.find('[name="precio_esperado[]"]').val(precio);
-    actualizarTotales();
-}
-
-function cambiarPresentacion() {
-    const selector = $(this);
-    const fila = selector.closest('tr');
-    const anterior = fila.data('presentacion');
-    const nueva = this.value;
-    selector.val(anterior);
-    const datos = fila.data('presentaciones')[nueva];
-    if (guardando || nueva === anterior || !datos) return;
-
-    const {equivalencia} = datos;
-    const nombre = fila.data('nombre');
-    if ($('#' + operaciones.idRenglonArticulo(fila.data('producto'), nueva)).length) {
-        operaciones.avisar('Ya hay un renglón de ' + operaciones.etiquetaPresentacion(nueva, equivalencia) +
-            ' para ' + nombre + '. Ajuste la cantidad en ese renglón.');
-        return;
-    }
-
-    const maximo = Math.floor(maximoUnidades / equivalencia);
-    const cantidad = fila.find('[name="cantidad[]"]')[0].valueAsNumber;
-    if (nueva === 'Caja' && cantidad !== 1) {
-        const campo = operaciones.cantidadArticulo('cajas de ' + nombre, maximo).removeAttr('name').val('');
-        const mensaje = $('<div>').append($('<p>').text('Indique cuántas cajas de ' + equivalencia +
-            ' recibió en este renglón.'), campo);
-        const dialogo = bootbox.dialog({
-            title: 'Cantidad de cajas',
-            message: mensaje,
-            buttons: {
-                cancelar: {label: 'Cancelar', className: 'btn-default'},
-                aplicar: {
-                    label: 'Aplicar',
-                    className: 'btn-primary',
-                    callback: function () {
-                        if (!campo[0].reportValidity()) return false;
-                        aplicarPresentacion(fila, nueva, campo[0].valueAsNumber);
-                    },
-                },
-            },
-        });
-        dialogo.on('shown.bs.modal', () => campo.trigger('focus'));
-        return;
-    }
-    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > maximo) {
-        operaciones.avisar('Indique una cantidad válida para cambiar la presentación de ' + nombre + '.');
-        return;
-    }
-    aplicarPresentacion(fila, nueva, cantidad);
 }
 
 function actualizarTotales() {
@@ -334,7 +263,7 @@ function actualizarTotales() {
         const cantidad = Number(fila.find('[name="cantidad[]"]').val());
         const precio = operaciones.centavos(fila.find('[name="precio_esperado[]"]').val());
         const subtotal = cantidad * precio;
-        const lineaValida = operaciones.unidadesRenglon(fila) <= maximoUnidades &&
+        const lineaValida = operaciones.unidadesRenglon(fila) <= operaciones.maximoUnidades &&
             Number.isSafeInteger(subtotal) && subtotal <= operaciones.maxCentavos;
         fila.find('.subtotal').text(lineaValida ? operaciones.importe(subtotal) : '—');
         valido = valido && lineaValida;

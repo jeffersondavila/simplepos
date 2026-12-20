@@ -10,6 +10,10 @@ function init() {
 
     $('#formulario').on('submit', guardarTraspaso);
     $('#detalles').on('input', '[name="cantidad[]"]', actualizarFormulario);
+    $('#detalles').on('change', 'select[name="presentacion[]"]', evento =>
+        operaciones.cambiarPresentacion(evento.currentTarget, {
+            actualizar: actualizarFormulario, guardando, limitarStock: true, textoCantidad: 'quiere mover',
+        }));
     $('#idsucursal_origen, #idsucursal_destino').on('change', actualizarFormulario);
     $('#idsucursal_destino').on('change', lectorQr.cerrar);
     operaciones.prepararCatalogo('#idsucursal_origen', listarProductos);
@@ -42,6 +46,13 @@ function actualizarFormulario() {
     destino.selectpicker('refresh');
 
     const filas = $('#detalles tbody tr');
+    filas.find('select[name="presentacion[]"]').prop('disabled', guardando);
+    filas.each(function () {
+        const fila = $(this);
+        operaciones.actualizarLimitePorStock(fila);
+        const unidades = operaciones.unidadesRenglon(fila);
+        fila.find('.unidades-traspaso').text(Number.isInteger(unidades) ? unidades : '—');
+    });
     const hayProductos = filas.length > 0;
     const stockSuficiente = operaciones.existenciasSuficientes(filas);
     $('#estado-cantidades-traspaso').text(stockSuficiente ? '' : 'Revise las cantidades y las unidades disponibles en origen.');
@@ -85,7 +96,7 @@ function listar() {
 
 function guardarTraspaso(evento) {
     evento.preventDefault();
-    if (guardando || !$('#detalles tbody tr').length) return;
+    if (guardando || $('#btnGuardar').prop('disabled')) return;
     lectorQr.cerrar();
     const datos = new FormData(this);
     datos.set('idsucursal_origen', $('#idsucursal_origen').val());
@@ -215,8 +226,9 @@ function agregarDetalle(producto) {
 }
 
 function agregarPresentacion(producto) {
-    return operaciones.agregarRenglonArticulo(producto, (fila, nombre, precio, stock) => {
-        $('<td>').addClass('stock-actual').text(stock).appendTo(fila);
+    return operaciones.agregarRenglonArticulo(producto, fila => {
+        $('<td>').addClass('unidades-traspaso').appendTo(fila);
+        $('<td>').addClass('stock-actual').text(producto.stock).appendTo(fila);
     }, actualizarFormulario, true);
 }
 
