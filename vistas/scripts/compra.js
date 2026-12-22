@@ -29,7 +29,7 @@ function init() {
     $('#detalles').on('input', '.filas [name="cantidad[]"]', actualizarTotales);
     $('#detalles').on('change', 'select[name="presentacion[]"]', evento =>
         operaciones.cambiarPresentacion(evento.currentTarget, {
-            actualizar: actualizarTotales, guardando, textoCantidad: 'recibió',
+            actualizar: actualizarTotales, guardando, pedirCantidadCajas: false,
         }));
     operaciones.prepararCatalogo('#idsucursal', listarProductos);
 

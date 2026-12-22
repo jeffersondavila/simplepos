@@ -159,7 +159,9 @@ const operaciones = {
         return maximo;
     },
 
-    cambiarPresentacion(control, {actualizar, guardando, textoCantidad, limitarStock = false}) {
+    cambiarPresentacion(control, {
+        actualizar, guardando, textoCantidad, limitarStock = false, pedirCantidadCajas = true,
+    }) {
         const selector = $(control);
         const fila = selector.closest('tr');
         const anterior = fila.data('presentacion');
@@ -194,7 +196,7 @@ const operaciones = {
             actualizar();
         };
         const cantidad = cantidadActual[0].valueAsNumber;
-        if (nueva === 'Caja' && cantidad !== 1) {
+        if (pedirCantidadCajas && nueva === 'Caja' && cantidad !== 1) {
             const campo = this.cantidadArticulo(nombreCantidad, maximo).removeAttr('name').val('');
             const limite = limitarStock ? ' Máximo ' + maximo + '.' : '';
             const mensaje = $('<div>').append($('<p>').text('Indique cuántas cajas de ' + equivalencia +
