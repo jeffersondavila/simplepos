@@ -191,7 +191,9 @@ function listar() {
                         doc.styles.tableHeader.color = '#ffffff';
 
                         // Hacer que la tabla ocupe todo el ancho disponible
-                        doc.content[doc.content.length - 1].table.widths = Array(doc.content[doc.content.length - 1].table.body[0].length + 1).join('*').split('');
+                        const tablaPdf = doc.content[doc.content.length - 1].table;
+                        tablaPdf.widths = tablaPdf.body[0].map(() => '*');
+                        tablaPdf.dontBreakRows = true;
 
                         // Agregar título con fecha
                         doc.content.splice(0, 1, {
