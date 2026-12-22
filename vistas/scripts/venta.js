@@ -2,6 +2,7 @@ let tablaVentas;
 let tablaProductos;
 let guardando = false;
 let totalVenta = 0;
+let stockSuficiente = true;
 let clienteGenericoId = '';
 let idEfectivo = '';
 const nombresMetodo = {};
@@ -19,9 +20,7 @@ function init() {
     $('#campos-pago').on('input', 'input', calcularPago);
     $('#detalles').on('input', '.filas input', actualizarTotales);
     $('#detalles').on('change', 'select[name="presentacion[]"]', evento =>
-        operaciones.cambiarPresentacion(evento.currentTarget, {
-            actualizar: actualizarTotales, guardando, limitarStock: true, textoCantidad: 'quiere vender',
-        }));
+        operaciones.cambiarPresentacion(evento.currentTarget, {actualizar: actualizarTotales, guardando}));
     operaciones.prepararCatalogo('#idsucursal', listarProductos);
 
     $.post('../ajax/venta.php?op=selectCliente').done(function (opciones) {
@@ -120,7 +119,7 @@ function actualizarTotales() {
     let valido = true;
     filas.each(function () {
         const fila = $(this);
-        const maximo = operaciones.actualizarLimitePorStock(fila);
+        operaciones.actualizarLimitePorStock(fila);
         const cantidad = fila.find('[name="cantidad[]"]')[0].valueAsNumber;
         const precioCapturado = fila.find('[name="precio_esperado[]"]').val();
         const precio = operaciones.centavos(precioCapturado);
@@ -128,7 +127,7 @@ function actualizarTotales() {
         const descuento = operaciones.centavos(campoDescuento.val());
         const importeBruto = cantidad * precio;
         const importeNeto = cantidad * (precio - descuento);
-        const lineaValida = Number.isInteger(cantidad) && cantidad > 0 && cantidad <= maximo &&
+        const lineaValida = Number.isInteger(cantidad) && cantidad > 0 &&
             Number.isSafeInteger(importeBruto) && importeBruto <= operaciones.maxCentavos &&
             Number.isInteger(descuento) && descuento <= precio;
         fila.find('.subtotal').text(lineaValida ? operaciones.importe(importeNeto) : '—');
@@ -136,7 +135,8 @@ function actualizarTotales() {
         bruto += importeBruto;
         neto += importeNeto;
     });
-    totalVenta = valido && bruto <= operaciones.maxCentavos && operaciones.existenciasSuficientes(filas) ? neto : null;
+    totalVenta = valido && bruto <= operaciones.maxCentavos ? neto : null;
+    stockSuficiente = operaciones.existenciasSuficientes(filas);
     $('#total').text(totalVenta === null ? '—' : operaciones.importe(totalVenta));
     $('#idsucursal').prop('disabled', filas.length > 0).selectpicker('refresh');
     operaciones.actualizarAccionesArticulos($('#idsucursal').val(), guardando);
@@ -163,7 +163,9 @@ function calcularPago() {
     let mensaje = '';
     let valido = false;
     if (totalVenta === null) {
-        mensaje = 'Revise las existencias, cantidades, precios y descuentos.';
+        mensaje = 'Revise las cantidades, precios y descuentos.';
+    } else if (!stockSuficiente) {
+        mensaje = 'Stock insuficiente. Ajuste las cantidades de la venta.';
     } else if (totalVenta > 0 && metodos.length > 0) {
         const pendiente = totalVenta - totalElectronico;
         if (!importesValidos) {

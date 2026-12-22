@@ -147,8 +147,7 @@ const operaciones = {
     actualizarLimitePorStock(fila) {
         const disponibles = this.stockDisponibleRenglon(fila);
         const equivalencia = Number(fila.find('[name="equivalencia_esperada[]"]').val());
-        const maximo = Math.floor(disponibles / equivalencia);
-        fila.find('[name="cantidad[]"]').attr('max', maximo);
+        fila.find('[name="cantidad[]"]').attr('max', Math.floor(disponibles / equivalencia));
         const caja = fila.data('presentaciones').Caja;
         if (caja) {
             const insuficiente = disponibles < caja.equivalencia;
@@ -156,74 +155,39 @@ const operaciones = {
             fila.find('select[name="presentacion[]"] option[value="Caja"]').prop('disabled', insuficiente)
                 .text(etiqueta + (insuficiente ? ' (Stock insuficiente)' : ''));
         }
-        return maximo;
     },
 
-    cambiarPresentacion(control, {
-        actualizar, guardando, textoCantidad, limitarStock = false, pedirCantidadCajas = true,
-    }) {
+    cambiarPresentacion(control, {actualizar, guardando}) {
         const selector = $(control);
         const fila = selector.closest('tr');
         const anterior = fila.data('presentacion');
         const nueva = control.value;
-        selector.val(anterior);
         const datos = fila.data('presentaciones')[nueva];
-        if (guardando || nueva === anterior || !datos) return;
+        if (nueva === anterior) return;
+        if (guardando || !datos) {
+            selector.val(anterior);
+            return;
+        }
 
         const {equivalencia, precio} = datos;
         const nombre = fila.data('nombre');
         const id = this.idRenglonArticulo(fila.data('producto'), nueva);
         if ($('#' + id).length) {
+            selector.val(anterior);
             this.avisar('Ya hay un renglón de ' + this.etiquetaPresentacion(nueva, equivalencia) +
                 ' para ' + nombre + '. Ajuste la cantidad en ese renglón.');
             return;
         }
-        const disponibles = limitarStock ? this.stockDisponibleRenglon(fila) : this.maximoUnidades;
-        const maximo = Math.floor(disponibles / equivalencia);
-        if (maximo < 1) {
-            this.avisar('Stock insuficiente de ' + nombre + '.');
-            return;
-        }
 
-        const cantidadActual = fila.find('[name="cantidad[]"]');
         const nombreCantidad = nueva === 'Caja' ? 'cajas de ' + nombre : nombre;
-        const aplicar = cantidad => {
-            fila.data('presentacion', nueva).attr('id', id);
-            selector.val(nueva);
-            fila.find('[name="equivalencia_esperada[]"]').val(equivalencia);
-            cantidadActual.val(cantidad).attr({max: maximo, 'aria-label': 'Cantidad de ' + nombreCantidad});
-            if (precio !== undefined) fila.find('[name="precio_esperado[]"]').val(precio);
-            actualizar();
-        };
-        const cantidad = cantidadActual[0].valueAsNumber;
-        if (pedirCantidadCajas && nueva === 'Caja' && cantidad !== 1) {
-            const campo = this.cantidadArticulo(nombreCantidad, maximo).removeAttr('name').val('');
-            const limite = limitarStock ? ' Máximo ' + maximo + '.' : '';
-            const mensaje = $('<div>').append($('<p>').text('Indique cuántas cajas de ' + equivalencia +
-                ' ' + textoCantidad + ' en este renglón.' + limite), campo);
-            const dialogo = bootbox.dialog({
-                title: 'Cantidad de cajas',
-                message: mensaje,
-                buttons: {
-                    cancelar: {label: 'Cancelar', className: 'btn-default'},
-                    aplicar: {
-                        label: 'Aplicar',
-                        className: 'btn-primary',
-                        callback: function () {
-                            if (!campo[0].reportValidity()) return false;
-                            aplicar(campo[0].valueAsNumber);
-                        },
-                    },
-                },
-            });
-            dialogo.on('shown.bs.modal', () => campo.trigger('focus'));
-            return;
-        }
-        if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > maximo) {
-            this.avisar('Indique una cantidad válida para cambiar la presentación de ' + nombre + '.');
-            return;
-        }
-        aplicar(cantidad);
+        fila.data('presentacion', nueva).attr('id', id);
+        fila.find('[name="equivalencia_esperada[]"]').val(equivalencia);
+        fila.find('[name="cantidad[]"]').attr({
+            max: Math.floor(this.maximoUnidades / equivalencia),
+            'aria-label': 'Cantidad de ' + nombreCantidad,
+        });
+        if (precio !== undefined) fila.find('[name="precio_esperado[]"]').val(precio);
+        actualizar();
     },
 
     unidadesRenglon(fila) {

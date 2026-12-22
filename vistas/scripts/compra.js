@@ -28,9 +28,7 @@ function init() {
     $('#idsucursal').on('change', actualizarTotales);
     $('#detalles').on('input', '.filas [name="cantidad[]"]', actualizarTotales);
     $('#detalles').on('change', 'select[name="presentacion[]"]', evento =>
-        operaciones.cambiarPresentacion(evento.currentTarget, {
-            actualizar: actualizarTotales, guardando, pedirCantidadCajas: false,
-        }));
+        operaciones.cambiarPresentacion(evento.currentTarget, {actualizar: actualizarTotales, guardando}));
     operaciones.prepararCatalogo('#idsucursal', listarProductos);
 
     $.post('../ajax/compra.php?op=selectProveedor').done(function (opciones) {

@@ -11,9 +11,7 @@ function init() {
     $('#formulario').on('submit', guardarTraspaso);
     $('#detalles').on('input', '[name="cantidad[]"]', actualizarFormulario);
     $('#detalles').on('change', 'select[name="presentacion[]"]', evento =>
-        operaciones.cambiarPresentacion(evento.currentTarget, {
-            actualizar: actualizarFormulario, guardando, limitarStock: true, textoCantidad: 'quiere mover',
-        }));
+        operaciones.cambiarPresentacion(evento.currentTarget, {actualizar: actualizarFormulario, guardando}));
     $('#idsucursal_origen, #idsucursal_destino').on('change', actualizarFormulario);
     $('#idsucursal_destino').on('change', lectorQr.cerrar);
     operaciones.prepararCatalogo('#idsucursal_origen', listarProductos);
@@ -47,15 +45,21 @@ function actualizarFormulario() {
 
     const filas = $('#detalles tbody tr');
     filas.find('select[name="presentacion[]"]').prop('disabled', guardando);
+    let cantidadesValidas = true;
     filas.each(function () {
         const fila = $(this);
         operaciones.actualizarLimitePorStock(fila);
         const unidades = operaciones.unidadesRenglon(fila);
-        fila.find('.unidades-traspaso').text(Number.isInteger(unidades) ? unidades : '—');
+        const cantidadValida = Number.isInteger(unidades);
+        fila.find('.unidades-traspaso').text(cantidadValida ? unidades : '—');
+        cantidadesValidas = cantidadesValidas && cantidadValida;
     });
     const hayProductos = filas.length > 0;
     const stockSuficiente = operaciones.existenciasSuficientes(filas);
-    $('#estado-cantidades-traspaso').text(stockSuficiente ? '' : 'Revise las cantidades y las unidades disponibles en origen.');
+    let mensaje = '';
+    if (!cantidadesValidas) mensaje = 'Revise las cantidades del traspaso.';
+    else if (!stockSuficiente) mensaje = 'Stock insuficiente en la sucursal de origen. Ajuste las cantidades del traspaso.';
+    $('#estado-cantidades-traspaso').text(mensaje);
     $('#idsucursal_origen').prop('disabled', hayProductos).selectpicker('refresh');
     operaciones.actualizarAccionesArticulos(origen, guardando);
     $('#btnGuardar').prop('disabled', guardando || !origen || !destino.val() || !hayProductos || !stockSuficiente);
