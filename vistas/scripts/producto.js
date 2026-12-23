@@ -37,7 +37,7 @@ function limpiar() {
     $("#codigo").val("");
     $("#nombre").val("");
     $("#descripcion").val("");
-    $("#stock").val("");
+    $("#stock").val("0");
     $("#stock_actual").val("");
     $("#preciocompra, #preciocompra_actual").val("");
     $("#precioventa, #precioventa_actual").val("");
