@@ -121,7 +121,6 @@ switch ($_GET["op"]) {
                     '<button class="btn btn-danger btn-xs" onclick="desactivar('.$reg->idproducto.')"><i class="fa fa-close"></i></button>' : 
                     '<button class="btn btn-warning btn-xs" onclick="mostrar('.$reg->idproducto.')"><i class="fa fa-pencil"></i></button> ' .
                     '<button class="btn btn-primary btn-xs" onclick="activar('.$reg->idproducto.')"><i class="fa fa-check"></i></button>') .
-                    ' <button class="btn btn-default btn-xs" title="Ajustes de stock" aria-label="Ajustes de stock" onclick="mostrarAjustes(' . (int) $reg->idproducto . ')"><i class="fa fa-history"></i></button>' .
                     ' <button type="button" class="btn btn-default btn-xs" title="Historial de precios" aria-label="Historial de precios" onclick="mostrarCambiosDePrecio(' . (int) $reg->idproducto . ')"><i class="fa fa-tags" aria-hidden="true"></i></button>',
                 "1" => htmlspecialchars($reg->nombre),
                 "2" => htmlspecialchars($reg->categoria),
