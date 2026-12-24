@@ -17,15 +17,12 @@ class Venta
             WHERE activo = 1 ORDER BY idmetodopago');
     }
 
-    public function insertar($idcliente, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados, $descuento, $metodo, $pagos,
+    public function insertar($idcliente, $idusuario, $idsucursal, $idproducto, $cantidad, $preciosEsperados, $metodo, $pagos,
         $presentaciones = null, $equivalenciasEsperadas = null)
     {
         $lineas = Inventario::leerLineas($idproducto, $cantidad, $presentaciones);
-        if (!is_array($descuento) || array_keys($lineas) !== array_keys($descuento)) {
-            throw new DomainException('Complete los descuentos de todos los productos.');
-        }
 
-        return ejecutarTransaccion(function () use ($idcliente, $idusuario, $idsucursal, $lineas, $preciosEsperados, $descuento, $metodo, $pagos, $equivalenciasEsperadas) {
+        return ejecutarTransaccion(function () use ($idcliente, $idusuario, $idsucursal, $lineas, $preciosEsperados, $metodo, $pagos, $equivalenciasEsperadas) {
             $cliente = ejecutarPreparadaFila("SELECT idpersona FROM persona WHERE idpersona = ? AND tipopersona = 'Cliente' AND estado = 1", [$idcliente]);
             if (!$cliente) {
                 throw new DomainException('Seleccione un cliente activo.');
@@ -38,21 +35,10 @@ class Venta
             $lineas = Inventario::resolverPresentaciones($productos, $lineas, $equivalenciasEsperadas);
             $movimientos = Inventario::cantidadesPorProducto($lineas, -1);
             $precios = Inventario::preciosVigentes($productos, $lineas, 'precioventa', $preciosEsperados);
-            $bruto = 0;
-            $descuentos = 0;
-            $descuentosPorLinea = [];
+            $total = 0;
             foreach ($lineas as $indice => $linea) {
-                $precio = $precios[$indice];
-                $descuentoPorPresentacion = Importe::centavos($descuento[$indice]);
-                if ($descuentoPorPresentacion > $precio) {
-                    throw new DomainException('El descuento por presentación no puede superar su precio.');
-                }
-                $bruto = Importe::sumarLinea($bruto, $linea['cantidad'], $precio);
-                $descuentoLinea = $linea['cantidad'] * $descuentoPorPresentacion;
-                $descuentos += $descuentoLinea;
-                $descuentosPorLinea[$indice] = Importe::decimal($descuentoLinea);
+                $total = Importe::sumarLinea($total, $linea['cantidad'], $precios[$indice]);
             }
-            $total = $bruto - $descuentos;
             if ($total <= 0) {
                 throw new DomainException('El total de la venta debe ser mayor a cero.');
             }
@@ -69,9 +55,9 @@ class Venta
             foreach ($lineas as $indice => $linea) {
                 guardarCambio(
                     'INSERT INTO detalleventa (idventa, idproducto, cantidad, presentacion, equivalencia, precioventa, descuento, fechacreacion, estado)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), 1)',
+                     VALUES (?, ?, ?, ?, ?, ?, 0, NOW(), 1)',
                     [$idventa, $linea['idproducto'], $linea['cantidad'], $linea['presentacion'], $linea['equivalencia'],
-                        Importe::decimal($precios[$indice]), $descuentosPorLinea[$indice]]
+                        Importe::decimal($precios[$indice])]
                 );
             }
             foreach ($pagosAplicados as $pago) {

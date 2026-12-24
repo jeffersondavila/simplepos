@@ -23,7 +23,6 @@ try {
                 $_POST['idproducto'] ?? [],
                 $_POST['cantidad'] ?? [],
                 $_POST['precio_esperado'] ?? $_POST['precioventa'] ?? null,
-                $_POST['descuento'] ?? [],
                 $_POST['metodopago'] ?? '',
                 $_POST['pagos_detalle'] ?? [],
                 $_POST['presentacion'] ?? null,
@@ -58,16 +57,15 @@ try {
 
             echo '<thead style="background-color:#A9D0F5"><tr>
                     <th>Opciones</th><th>Producto</th><th>Presentación</th><th>Cantidad</th><th>Unidades por presentación</th>
-                    <th>Precio por presentación</th><th>Descuento total</th><th>Subtotal</th>
+                    <th>Precio por presentación</th><th>Subtotal</th>
                   </tr></thead><tbody>';
             while ($fila = $detalle->fetch_object()) {
                 echo '<tr><td></td><td>' . htmlspecialchars($fila->nombre) . '</td><td>' .
                     htmlspecialchars(Presentacion::etiqueta($fila->presentacion, (int) $fila->equivalencia)) . '</td><td>' .
                     htmlspecialchars($fila->cantidad) . '</td><td>' . (int) $fila->equivalencia . '</td><td>' . htmlspecialchars($fila->precioventa) .
-                    '</td><td>' . htmlspecialchars($fila->descuento) . '</td><td>' .
-                    htmlspecialchars($fila->subtotal) . '</td></tr>';
+                    '</td><td>' . htmlspecialchars($fila->subtotal) . '</td></tr>';
             }
-            echo '</tbody><tfoot><tr><th colspan="7">TOTAL REGISTRADO</th><th>' .
+            echo '</tbody><tfoot><tr><th colspan="6">TOTAL REGISTRADO</th><th>' .
                 htmlspecialchars(PRO_MONEDA . ' ' . $registro['totalventa']) . '</th></tr></tfoot>';
             break;
 

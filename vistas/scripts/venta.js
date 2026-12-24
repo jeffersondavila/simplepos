@@ -114,28 +114,21 @@ function mostrarCamposPago() {
 function actualizarTotales() {
     const filas = $('#detalles .filas');
     filas.find('select[name="presentacion[]"]').prop('disabled', guardando);
-    let bruto = 0;
-    let neto = 0;
+    let total = 0;
     let valido = true;
     filas.each(function () {
         const fila = $(this);
         operaciones.actualizarLimitePorStock(fila);
         const cantidad = fila.find('[name="cantidad[]"]')[0].valueAsNumber;
-        const precioCapturado = fila.find('[name="precio_esperado[]"]').val();
-        const precio = operaciones.centavos(precioCapturado);
-        const campoDescuento = fila.find('[name="descuento[]"]').attr('max', precioCapturado);
-        const descuento = operaciones.centavos(campoDescuento.val());
-        const importeBruto = cantidad * precio;
-        const importeNeto = cantidad * (precio - descuento);
+        const precio = operaciones.centavos(fila.find('[name="precio_esperado[]"]').val());
+        const subtotal = cantidad * precio;
         const lineaValida = Number.isInteger(cantidad) && cantidad > 0 &&
-            Number.isSafeInteger(importeBruto) && importeBruto <= operaciones.maxCentavos &&
-            Number.isInteger(descuento) && descuento <= precio;
-        fila.find('.subtotal').text(lineaValida ? operaciones.importe(importeNeto) : '—');
+            Number.isSafeInteger(subtotal) && subtotal <= operaciones.maxCentavos;
+        fila.find('.subtotal').text(lineaValida ? operaciones.importe(subtotal) : '—');
         valido = valido && lineaValida;
-        bruto += importeBruto;
-        neto += importeNeto;
+        total += subtotal;
     });
-    totalVenta = valido && bruto <= operaciones.maxCentavos ? neto : null;
+    totalVenta = valido && total <= operaciones.maxCentavos ? total : null;
     stockSuficiente = operaciones.existenciasSuficientes(filas);
     $('#total').text(totalVenta === null ? '—' : operaciones.importe(totalVenta));
     $('#idsucursal').prop('disabled', filas.length > 0).selectpicker('refresh');
@@ -163,7 +156,7 @@ function calcularPago() {
     let mensaje = '';
     let valido = false;
     if (totalVenta === null) {
-        mensaje = 'Revise las cantidades, precios y descuentos.';
+        mensaje = 'Revise las cantidades y los precios.';
     } else if (!stockSuficiente) {
         mensaje = 'Stock insuficiente. Ajuste las cantidades de la venta.';
     } else if (totalVenta > 0 && metodos.length > 0) {
@@ -396,8 +389,10 @@ function agregarDetalle(producto) {
 
 function agregarPresentacion(producto) {
     return operaciones.agregarRenglonArticulo(producto, (fila, nombre, precio) => {
-        $('<td>').append(operaciones.precioCatalogo(precio, 'Precio de venta de ' + nombre)).appendTo(fila);
-        $('<td>').append($('<input type="number" name="descuento[]" min="0" step="0.01" required>').val(0)).appendTo(fila);
+        $('<td>').append(
+            operaciones.precioCatalogo(precio, 'Precio de venta de ' + nombre),
+            $('<input type="hidden" name="descuento[]" value="0">')
+        ).appendTo(fila);
         $('<td>').addClass('subtotal').appendTo(fila);
     }, actualizarTotales, true);
 }

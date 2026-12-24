@@ -11,7 +11,6 @@ const reportesOperacion = {
         if (tipo === 'traspaso') return columnas;
         const moneda = window.POS_MONEDA;
         columnas.push(['precio', (tipo === 'compra' ? 'Costo' : 'Precio') + ' por presentación (' + moneda + ')', 62]);
-        if (tipo === 'venta') columnas.push(['descuento', 'Descuento total (' + moneda + ')', 55]);
         columnas.push(['subtotal', 'Subtotal (' + moneda + ')', 56]);
         return columnas;
     },

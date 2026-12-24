@@ -93,13 +93,12 @@ if (!isset($_SESSION['nombre'])) {
                               <th>Presentación</th>
                               <th>Cantidad</th>
                               <th>Precio por presentación (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
-                              <th>Descuento por presentación (<?= htmlspecialchars(PRO_MONEDA) ?>)</th>
                               <th>Subtotal</th>
                             </thead>
                             <tbody></tbody>
                             <tfoot>
                               <tr>
-                                <th colspan="6">TOTAL</th>
+                                <th colspan="5">TOTAL</th>
                                 <th>
                                   <h4 id="total"><?php echo htmlspecialchars(PRO_MONEDA); ?> 0.00</h4>
                                 </th>
