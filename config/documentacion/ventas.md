@@ -4,10 +4,13 @@ Entra en **Ventas → Ventas** y pulsa **Agregar**. [Abrir Ventas](venta.php)
 
 ### Preparar y cobrar una venta
 
-1. Elige **Cliente** y **Sucursal**. Pulsa **Agregar Productos** para buscar en el catálogo de la sucursal o **Escanear QR** para añadir unidades.
-2. Cada lectura suma al renglón **Unidad**, incluso si ya existe un renglón de **Caja** del mismo artículo. Retira el código y vuelve a mostrarlo para sumar otra lectura. Pulsa **Terminar** para cerrar el lector.
-3. En **Presentación**, selecciona **Unidad** o **Caja de N** cuando esté habilitada. El número de **Cantidad** se conserva y se puede ajustar. Revisa **Precio por presentación**, **Subtotal** y **TOTAL**. El precio se toma de la ficha y el saldo debe alcanzar para las unidades de todos los renglones del artículo.
-4. Elige **Método de pago**. En efectivo, ingresa **Efectivo recibido** y revisa **Cambio**. Un pago electrónico único toma el total automáticamente. En una combinación, llena el importe de cada medio y verifica que cubran el total.
+1. Elige **Cliente** (obligatorio) y **Sucursal** (obligatorio). Agrega al menos un **Producto** (obligatorio) con **Agregar Productos** para buscar en el catálogo de la sucursal o **Escanear QR** para añadir unidades.
+2. Si aparece **Cámara** (opcional), puedes conservar la que seleccionó el lector. Cada lectura suma al renglón **Unidad**, incluso si ya existe un renglón de **Caja** del mismo artículo. Retira el código y vuelve a mostrarlo para sumar otra lectura. Pulsa **Terminar** para cerrar el lector.
+3. En **Presentación** (obligatorio), selecciona **Unidad** o **Caja de N** cuando esté habilitada. **Cantidad** (obligatorio) debe ser un entero mayor que cero. Su valor se conserva al cambiar la presentación y se puede ajustar. Revisa **Precio por presentación**, **Subtotal** y **TOTAL**. El precio se toma de la ficha y el saldo debe alcanzar para las unidades de todos los renglones del artículo.
+4. Elige **Método de pago** (obligatorio).
+   - Si incluye efectivo, ingresa **Efectivo recibido** (obligatorio) y revisa **Cambio**.
+   - Si el pago es por un único medio electrónico, su campo se completa automáticamente con el total.
+   - En una combinación, ingresa el importe en cada campo electrónico que aparezca, ya sea **QR** (obligatorio), **Transferencia bancaria** (obligatorio), **Tarjeta de crédito** (obligatorio) o **Tarjeta de débito** (obligatorio). Verifica que los pagos cubran el total.
 5. Pulsa **Guardar**. La venta y sus pagos quedan registrados, se descuentan las unidades de la sucursal y la pantalla ofrece imprimir el ticket.
 
 ### Ver, reimprimir o anular
