@@ -17,18 +17,21 @@ class Producto
                 'INSERT INTO producto (idcategoria, codigo, nombre, stock, descripcion, imagen, preciocompra, precioventa,
                     idsucursal, cajahabilitada, unidadesporcaja, preciocompracaja, precioventacaja)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                [$idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, ...$configuracionCaja]
+                [$idcategoria, $codigo, $nombre, $stock, $descripcion, $imagen ?? '', $preciocompra, $precioventa, $idsucursal, ...$configuracionCaja]
             );
             $this->registrarAjuste($idproducto, $idsucursal, $idusuario, 0, $stock);
             return $this->mostrar($idproducto) ?? throw new RuntimeException('No se pudo consultar la ficha guardada.');
         });
     }
 
-    public function editar($idproducto, $idcategoria, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario,
+    public function editar($idproducto, $idcategoria, $nombre, $stock, $descripcion, ?string $imagenNueva, $preciocompra, $precioventa, $idsucursal, $idusuario,
         $stockEsperado = null, array $preciosEsperados = [], ?array $caja = null, ?string $versionCajaEsperada = null): array
     {
         [$stock, $preciocompra, $precioventa] = $this->validarFicha($stock, $preciocompra, $precioventa);
-        return $this->guardarConNumeracion(function () use ($idproducto, $idcategoria, $nombre, $stock, $descripcion, $imagen, $preciocompra, $precioventa, $idsucursal, $idusuario, $stockEsperado, $preciosEsperados, $caja, $versionCajaEsperada) {
+        [$ficha, $imagenAnterior] = $this->guardarConNumeracion(function () use (
+            $idproducto, $idcategoria, $nombre, $stock, $descripcion, $imagenNueva, $preciocompra, $precioventa, $idsucursal,
+            $idusuario, $stockEsperado, $preciosEsperados, $caja, $versionCajaEsperada
+        ) {
             Inventario::bloquearSucursales([$idsucursal]);
             $actual = Inventario::bloquearProductos([$idproducto])[$idproducto];
             $stockActual = (int) $actual['stock'];
@@ -58,6 +61,7 @@ class Producto
             $preciocompra = $this->resolverPrecioEditado($compraAnterior, $preciocompra, $preciosEsperados['compra'] ?? null);
             $precioventa = $this->resolverPrecioEditado($ventaAnterior, $precioventa, $preciosEsperados['venta'] ?? null);
             $configuracionCaja = $this->configurarCaja($caja, $actual, $versionCajaEsperada);
+            $imagen = $imagenNueva ?? $actual['imagen'];
 
             guardarCambio(
                 'UPDATE producto SET idcategoria = ?, codigo = ?, nombre = ?, stock = ?, descripcion = ?, imagen = ?,
@@ -73,8 +77,35 @@ class Producto
                 $this->registrarPrecios($idproducto, $idsucursal, $idusuario, Presentacion::CAJA,
                     [$actual['preciocompracaja'], $actual['precioventacaja']], array_slice($configuracionCaja, 2));
             }
-            return $this->mostrar($idproducto) ?? throw new RuntimeException('No se pudo consultar la ficha guardada.');
+            $ficha = $this->mostrar($idproducto) ?? throw new RuntimeException('No se pudo consultar la ficha guardada.');
+            return [$ficha, $actual['imagen']];
         });
+
+        if ($imagenNueva !== null && $imagenNueva !== $imagenAnterior) {
+            $this->eliminarFotoSinReferencias($imagenAnterior);
+        }
+        return $ficha;
+    }
+
+    private function eliminarFotoSinReferencias(?string $imagen): void
+    {
+        if ($imagen === null || $imagen === '' || strpbrk($imagen, "/\\:") !== false) {
+            return;
+        }
+
+        try {
+            // Un traspaso solo puede copiar la foto de una ficha que mantiene bloqueada hasta confirmar.
+            $referencia = ejecutarPreparadaFila('SELECT EXISTS(SELECT 1 FROM producto WHERE imagen = ?) AS en_uso', [$imagen]);
+            if ($referencia === null) {
+                throw new RuntimeException('No se pudieron comprobar las referencias de la foto.');
+            }
+            $ruta = __DIR__ . '/../files/productos/' . $imagen;
+            if (!(int) $referencia['en_uso'] && is_file($ruta) && !@unlink($ruta)) {
+                throw new RuntimeException('No se pudo borrar el archivo.');
+            }
+        } catch (Throwable $error) {
+            error_log('No se pudo limpiar la foto anterior del producto (' . $imagen . '): ' . $error->getMessage());
+        }
     }
 
     private function tieneMovimientosSinSucursal(int $idproducto): bool

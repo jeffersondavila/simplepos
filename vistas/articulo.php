@@ -128,7 +128,6 @@ if (!isset($_SESSION['nombre'])) {
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">
                                             <label for="imagen">Imagen</label>
                                             <input class="form-control" type="file" name="imagen" id="imagen">
-                                            <input type="hidden" name="imagenactual" id="imagenactual">
                                             <img class="hidden" alt="" width="150" height="120" id="imagenmuestra">
                                         </div>
                                         <div class="form-group col-lg-6 col-md-6 col-xs-12">

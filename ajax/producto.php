@@ -13,7 +13,7 @@ switch ($_GET["op"]) {
         verificarCsrf();
         $archivoNuevo = null;
         try {
-            $imagen = basename($_POST['imagenactual'] ?? '');
+            $imagen = null;
             $archivoTemporal = $_FILES['imagen']['tmp_name'] ?? '';
             if (is_uploaded_file($archivoTemporal)) {
                 $tipos = ['image/jpeg' => 'jpg', 'image/png' => 'png'];
@@ -52,14 +52,15 @@ switch ($_GET["op"]) {
                 $ficha = $producto->insertar(...$datos);
                 $mensaje = 'Datos registrados correctamente';
             }
-            header('Content-Type: application/json; charset=UTF-8');
-            echo json_encode(['mensaje' => $mensaje] + $ficha);
         } catch (Throwable $error) {
-            if ($archivoNuevo && is_file($archivoNuevo)) {
-                unlink($archivoNuevo);
+            if ($archivoNuevo && is_file($archivoNuevo) && !@unlink($archivoNuevo)) {
+                error_log('No se pudo limpiar la foto de un guardado fallido: ' . basename($archivoNuevo));
             }
             responderErrorOperacion($error);
+            break;
         }
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['mensaje' => $mensaje] + $ficha);
         break;
 
     case 'desactivar':

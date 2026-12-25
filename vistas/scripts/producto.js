@@ -46,7 +46,6 @@ function limpiar() {
     mostrarCamposCaja();
     $('#imagen').val('');
     $('#imagenmuestra').addClass('hidden').removeAttr('src');
-    $("#imagenactual").val("");
     mostrarQrArticulo('');
     $("#idproducto").val("");
     $('#estadoGuardadoArticulo').empty();
@@ -341,7 +340,6 @@ function cargarFichaProducto(datos) {
     mostrarCamposCaja();
     $('#descripcion').val(datos.descripcion);
     $('#imagen').val('');
-    $('#imagenactual').val(datos.imagen);
     const imagen = datos.imagen ? '../files/productos/' + encodeURIComponent(datos.imagen) : '../public/img/default-50x50.gif';
     $('#imagenmuestra').attr('src', imagen).removeClass('hidden');
     mostrarQrArticulo(datos.codigo);
