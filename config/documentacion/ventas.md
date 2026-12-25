@@ -10,7 +10,7 @@ Entra en **Ventas → Ventas** y pulsa **Agregar**. [Abrir Ventas](venta.php)
 4. Elige **Método de pago** (obligatorio).
    - Si incluye efectivo, ingresa **Efectivo recibido** (obligatorio) y revisa **Cambio**.
    - Si el pago es por un único medio electrónico, su campo se completa automáticamente con el total.
-   - En una combinación, ingresa el importe en cada campo electrónico que aparezca, ya sea **QR** (obligatorio), **Transferencia bancaria** (obligatorio), **Tarjeta de crédito** (obligatorio) o **Tarjeta de débito** (obligatorio). Verifica que los pagos cubran el total.
+   - En una combinación, ingresa el importe en cada campo electrónico que aparezca, ya sea **QR** (obligatorio), **Transferencia bancaria** (obligatorio), **Tarjeta de crédito** (obligatorio) o **Tarjeta de débito** (obligatorio). Si todos los pagos son electrónicos, sus importes deben sumar exactamente el total. Si la combinación incluye efectivo, el efectivo recibido debe cubrir el saldo pendiente y el sistema calcula el cambio.
 5. Pulsa **Guardar**. La venta y sus pagos quedan registrados, se descuentan las unidades de la sucursal y la pantalla ofrece imprimir el ticket.
 
 ### Ver, reimprimir o anular
