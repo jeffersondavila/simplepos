@@ -166,6 +166,12 @@ $usuarioCargo = htmlspecialchars((string) ($_SESSION['cargo'] ?? ''), ENT_QUOTES
               </ul>
             </li>
           <?php endforeach; ?>
+          <?php $documentacionActiva = $current_file === 'documentacion.php'; ?>
+          <li<?= $documentacionActiva ? ' class="active"' : '' ?>>
+            <a href="documentacion.php"<?= $documentacionActiva ? ' aria-current="page"' : '' ?>>
+              <i class="fa fa-book" aria-hidden="true"></i> <span>Documentación</span>
+            </a>
+          </li>
         </ul>
       </section>
       <!-- /.sidebar -->
